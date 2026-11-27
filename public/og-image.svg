@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#0F172A"/>
+  <rect x="64" y="64" width="1072" height="502" rx="28" fill="#111C33" stroke="#1E293B" stroke-width="2"/>
+  <rect x="116" y="128" width="72" height="72" rx="16" fill="#0284C7"/>
+  <path d="M134 150H170L136 178H170" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="212" y="176" fill="#F8FAFC" font-family="DejaVu Sans, Arial, sans-serif" font-size="44" font-weight="700">ZunifyImage</text>
+  <text x="116" y="278" fill="#FFFFFF" font-family="DejaVu Sans, Arial, sans-serif" font-size="56" font-weight="700">All-in-One Image Tools</text>
+  <text x="116" y="346" fill="#94A3B8" font-family="DejaVu Sans, Arial, sans-serif" font-size="28">Convert, compress, resize, crop, and edit locally in your browser.</text>
+  <text x="116" y="392" fill="#94A3B8" font-family="DejaVu Sans, Arial, sans-serif" font-size="28">JPEG · PNG · WebP · AVIF · HEIC · GIF · BMP · SVG</text>
+  <line x1="116" y1="454" x2="1084" y2="454" stroke="#1E293B" stroke-width="2"/>
+  <text x="116" y="510" fill="#38BDF8" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="600">Photos never leave your device · zunifyimage.zunify.site</text>
+</svg>

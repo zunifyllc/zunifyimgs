@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+.playwright-cli/
+.DS_Store
+*.log
+.env*
+!.env.example
+next-env.d.ts
+tsconfig.tsbuildinfo
+public/wasm/

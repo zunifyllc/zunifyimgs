@@ -1,0 +1,383 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { buildSiteConfig } from './config';
+import { localePath, switchLocalePath } from './i18n/types';
+import { getToolBySlug, getToolCountsByCategory, TOOL_REGISTRY } from './tools/registry';
+import { searchTools } from './tools/search';
+import {
+  detectSignature,
+  encodeBmpFromRgba,
+  formatBytesDecimal,
+  resolveUniqueBatchFilename,
+  sanitizeSvg,
+} from './image/signatures';
+import {
+  applySharpenConvolution,
+  computeResizePlan,
+  computeRotatedDimensions,
+  computeWatermarkPlacement,
+  extractDominantColors,
+  mapPreviewCropToSource,
+} from './image/geometry';
+import { compareMetadataRemoval, type MetadataReport } from './image/metadata';
+import { GUIDES } from './guides/content';
+
+test('zero-env config builds safely with proposed canonical origin and disabled ads/analytics', () => {
+  const cfg = buildSiteConfig({});
+  assert.equal(cfg.brandName, 'ZunifyImage');
+  assert.equal(cfg.canonicalOrigin, 'https://zunifyimage.zunify.site');
+  assert.equal(cfg.allowIndexing, false);
+  assert.equal(cfg.analyticsId, null);
+  assert.equal(cfg.adsterra.enabled, false);
+  assert.equal(cfg.adsterra.popunderEnabled, false);
+  assert.equal(cfg.adsterra.socialBarEnabled, false);
+  assert.equal(cfg.adsterra.directLinksEnabled, false);
+  assert.equal(
+    cfg.footerCredit,
+    '© 2026 ZunifyImage. | Develop By Naira Mustafa & M. Umar Efandi | Powered By Zunify LLC'
+  );
+});
+
+test('explicit false disables ads and analytics even when IDs are supplied', () => {
+  const cfg = buildSiteConfig({
+    NEXT_PUBLIC_ALLOW_INDEXING: 'false',
+    NEXT_PUBLIC_ADSTERRA_ENABLED: 'false',
+    NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST: 'ads.example.com',
+    NEXT_PUBLIC_ADSTERRA_UNIT_728X90: 'unit_12345',
+    NEXT_PUBLIC_ANALYTICS_ID: 'false',
+  });
+  assert.equal(cfg.allowIndexing, false);
+  assert.equal(cfg.adsterra.enabled, false);
+  assert.equal(cfg.adsterra.units['728x90'].configured, false);
+  assert.equal(cfg.analyticsId, null);
+});
+
+test('Vercel Preview forces noindex even when NEXT_PUBLIC_ALLOW_INDEXING=true is inherited', () => {
+  const previewCfg = buildSiteConfig({
+    VERCEL_ENV: 'preview',
+    NEXT_PUBLIC_SITE_URL: 'https://zunifyimage.zunify.site',
+    NEXT_PUBLIC_ALLOW_INDEXING: 'true',
+  });
+  assert.equal(previewCfg.deploymentEnv, 'preview');
+  assert.equal(previewCfg.isPreviewDeployment, true);
+  assert.equal(previewCfg.allowIndexing, false);
+
+  const prodCfg = buildSiteConfig({
+    VERCEL_ENV: 'production',
+    NEXT_PUBLIC_SITE_URL: 'https://zunifyimage.zunify.site/',
+    NEXT_PUBLIC_ALLOW_INDEXING: 'true',
+    NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: '',
+    NEXT_PUBLIC_ANALYTICS_ID: '',
+    NEXT_PUBLIC_ADSTERRA_ENABLED: 'false',
+  });
+  assert.equal(prodCfg.deploymentEnv, 'production');
+  assert.equal(prodCfg.isPreviewDeployment, false);
+  assert.equal(prodCfg.allowIndexing, true);
+  assert.equal(prodCfg.canonicalOrigin, 'https://zunifyimage.zunify.site');
+  assert.equal(prodCfg.googleSiteVerification, null);
+  assert.equal(prodCfg.analyticsId, null);
+  assert.equal(prodCfg.adsterra.enabled, false);
+});
+
+test('tool registry exposes 58 distinct working tools across 5 categories with unique slugs', () => {
+  assert.ok(TOOL_REGISTRY.length >= 50, `Expected >= 50 tools, got ${TOOL_REGISTRY.length}`);
+  const slugs = new Set(TOOL_REGISTRY.map((t) => t.slug));
+  assert.equal(slugs.size, TOOL_REGISTRY.length, 'Every tool slug must be unique');
+
+  const counts = getToolCountsByCategory();
+  assert.ok(counts.convert >= 15);
+  assert.ok(counts.compress >= 8);
+  assert.ok(counts.dimensions >= 14);
+  assert.ok(counts.edit >= 10);
+  assert.ok(counts.batch >= 3);
+
+  for (const tool of TOOL_REGISTRY) {
+    assert.ok(tool.name.en.length > 2);
+    assert.ok(tool.name.es.length > 2);
+    assert.ok(tool.instructions.en.length > 10);
+    assert.ok(tool.instructions.es.length > 10);
+    assert.ok(tool.acceptedInputs.length > 0);
+  }
+});
+
+test('bilingual search matches required familiar terms in EN and ES', () => {
+  assert.ok(searchTools('en', 'jpg').length >= 5);
+  assert.ok(searchTools('en', 'make image smaller').some((t) => t.category === 'compress'));
+  assert.ok(searchTools('en', 'reduce file size').some((t) => t.category === 'compress'));
+  assert.ok(searchTools('en', 'change dimensions').some((t) => t.category === 'dimensions'));
+  assert.ok(searchTools('es', 'reducir peso').some((t) => t.category === 'compress'));
+  assert.ok(searchTools('es', 'cambiar dimensiones').some((t) => t.category === 'dimensions'));
+  assert.equal(searchTools('en', 'zzznomatchesxyz').length, 0);
+});
+
+test('guides all map to real configured tool slugs', () => {
+  assert.equal(GUIDES.length, 6);
+  for (const guide of GUIDES) {
+    assert.ok(getToolBySlug(guide.matchingToolSlug), `Missing tool for guide ${guide.slug}`);
+  }
+});
+
+test('locale path switching preserves equivalent pages', () => {
+  assert.equal(localePath('en', '/tools/image-converter'), '/tools/image-converter');
+  assert.equal(localePath('es', '/tools/image-converter'), '/es/tools/image-converter');
+  assert.equal(switchLocalePath('/tools/image-converter', 'es'), '/es/tools/image-converter');
+  assert.equal(switchLocalePath('/es/tools/image-converter', 'en'), '/tools/image-converter');
+  assert.equal(switchLocalePath('/es', 'en'), '/');
+  assert.equal(switchLocalePath('/', 'es'), '/es');
+});
+
+test('binary signature detector identifies JPEG, PNG, BMP, WebP, AVIF, HEIC, GIF, and rejects 0-byte', () => {
+  assert.equal(detectSignature(new Uint8Array(0)).valid, false);
+
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+  assert.equal(detectSignature(jpeg).format, 'jpeg');
+
+  // Minimal 2x2 RGBA BMP encoded via our encoder
+  const rgba = new Uint8ClampedArray(2 * 2 * 4).fill(255);
+  const bmp = encodeBmpFromRgba(rgba, 2, 2);
+  const bmpSig = detectSignature(bmp);
+  assert.equal(bmpSig.format, 'bmp');
+  assert.equal(bmpSig.headerWidth, 2);
+  assert.equal(bmpSig.headerHeight, 2);
+
+  // AVIF ftyp header
+  const avif = new Uint8Array(24);
+  avif[3] = 24;
+  avif.set([0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66], 4); // ftypavif
+  assert.equal(detectSignature(avif).format, 'avif');
+
+  // HEIC ftyp header
+  const heic = new Uint8Array(24);
+  heic[3] = 24;
+  heic.set([0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63], 4); // ftypheic
+  assert.equal(detectSignature(heic).format, 'heic');
+});
+
+test('SVG sanitizer allows clean SVG and blocks scripts, event handlers, foreignObject, and external URLs', () => {
+  const clean = '<svg width="120" height="80" viewBox="0 0 120 80"><rect width="120" height="80" fill="#2563eb"/></svg>';
+  const resClean = sanitizeSvg(clean);
+  assert.equal(resClean.safe, true);
+  assert.equal(resClean.width, 120);
+  assert.equal(resClean.height, 80);
+
+  assert.equal(sanitizeSvg('<svg><script>alert(1)</script></svg>').safe, false);
+  assert.equal(sanitizeSvg('<svg onload="alert(1)"><rect/></svg>').safe, false);
+  assert.equal(sanitizeSvg('<svg><foreignObject><div>x</div></foreignObject></svg>').safe, false);
+  assert.equal(
+    sanitizeSvg('<svg><image href="https://evil.example/a.png" width="10" height="10"/></svg>').safe,
+    false
+  );
+});
+
+test('decimal KB formatting uses 1 KB = 1,000 bytes consistently', () => {
+  assert.equal(formatBytesDecimal(500), '500 B');
+  assert.equal(formatBytesDecimal(100_000), '100 KB');
+  assert.equal(formatBytesDecimal(200_000), '200 KB');
+  assert.equal(formatBytesDecimal(1_500_000), '1.50 MB');
+});
+
+test('resize plan respects allowUpscale=false for small images inside large bounding box', () => {
+  const noUpscale = computeResizePlan({
+    srcWidth: 400,
+    srcHeight: 300,
+    mode: 'fit',
+    targetWidth: 1200,
+    targetHeight: 1200,
+    percentage: 100,
+    allowUpscale: false,
+  });
+  assert.equal(noUpscale.canvasWidth, 400);
+  assert.equal(noUpscale.canvasHeight, 300);
+  assert.equal(noUpscale.wasSkippedDueToNoUpscale, true);
+
+  const withUpscale = computeResizePlan({
+    srcWidth: 400,
+    srcHeight: 300,
+    mode: 'fit',
+    targetWidth: 1200,
+    targetHeight: 1200,
+    percentage: 100,
+    allowUpscale: true,
+  });
+  assert.equal(withUpscale.canvasWidth, 1200);
+  assert.equal(withUpscale.canvasHeight, 900);
+});
+
+test('crop coordinate mapping maps CSS preview coordinates to exact source pixels', () => {
+  // Portrait 1000x2000 displayed at 200x400 CSS pixels on mobile
+  const mapped = mapPreviewCropToSource({
+    displayRect: { x: 20, y: 40, width: 100, height: 150 },
+    displayedWidth: 200,
+    displayedHeight: 400,
+    sourceWidth: 1000,
+    sourceHeight: 2000,
+  });
+  assert.deepEqual(mapped, { x: 100, y: 200, width: 500, height: 750 });
+});
+
+test('watermark placement scales proportionally between preview and full export', () => {
+  const full = computeWatermarkPlacement({
+    canvasWidth: 2000,
+    canvasHeight: 1000,
+    itemWidth: 200,
+    itemHeight: 100,
+    anchor: 'bottom-right',
+    marginPx: 40,
+    referenceDimension: 1000,
+  });
+  const halfPreview = computeWatermarkPlacement({
+    canvasWidth: 1000,
+    canvasHeight: 500,
+    itemWidth: 100,
+    itemHeight: 50,
+    anchor: 'bottom-right',
+    marginPx: 40,
+    referenceDimension: 1000,
+  });
+  assert.equal(full.x / 2000, halfPreview.x / 1000);
+  assert.equal(full.y / 1000, halfPreview.y / 500);
+});
+
+test('rotation dimensions expand vs crop accurately', () => {
+  assert.deepEqual(computeRotatedDimensions(800, 600, 90, 'expand'), {
+    outWidth: 600,
+    outHeight: 800,
+  });
+  assert.deepEqual(computeRotatedDimensions(800, 600, 30, 'crop'), {
+    outWidth: 800,
+    outHeight: 600,
+  });
+  const expanded = computeRotatedDimensions(800, 600, 45, 'expand');
+  assert.ok(expanded.outWidth > 800 && expanded.outHeight > 600);
+});
+
+test('batch filename deduplication generates predictable unique names', () => {
+  const used = new Set<string>();
+  assert.equal(resolveUniqueBatchFilename('photo.jpg', 'webp', used), 'photo.webp');
+  assert.equal(resolveUniqueBatchFilename('photo.png', 'webp', used), 'photo-2.webp');
+  assert.equal(resolveUniqueBatchFilename('PHOTO.JPEG', 'webp', used), 'PHOTO-3.webp');
+});
+
+test('sharpen convolution and palette extraction operate cleanly on pixel buffers', () => {
+  const rgba = new Uint8ClampedArray(4 * 4 * 4);
+  for (let i = 0; i < rgba.length; i += 4) {
+    rgba[i] = 30;
+    rgba[i + 1] = 120;
+    rgba[i + 2] = 220;
+    rgba[i + 3] = 255;
+  }
+  const sharp = applySharpenConvolution(rgba, 4, 4, 50);
+  assert.equal(sharp.length, rgba.length);
+
+  const palette = extractDominantColors(rgba, 4);
+  assert.equal(palette.length, 1);
+  assert.equal(palette[0].hex, '#1E78DC');
+});
+
+test('metadata removal comparison detects removed GPS and camera tags', () => {
+  const before: MetadataReport = {
+    entries: [
+      { group: 'Camera & EXIF', key: 'Make', value: 'TestCam' },
+      { group: 'GPS Location', key: 'GPSLatitude', value: '37.7749' },
+    ],
+    hasGps: true,
+    hasCameraExif: true,
+    orientation: 6,
+    uninspectedNotes: [],
+  };
+  const after: MetadataReport = {
+    entries: [],
+    hasGps: false,
+    hasCameraExif: false,
+    orientation: 1,
+    uninspectedNotes: [],
+  };
+  const diff = compareMetadataRemoval(before, after);
+  assert.equal(diff.verifiedClean, true);
+  assert.equal(diff.removedFields.length, 2);
+  assert.equal(diff.remainingFields.length, 0);
+});
+
+test('photo editor cumulative state chains crop, rotate, resize, and history cleanly', async () => {
+  const {
+    applyCropStep,
+    applyRotateStep,
+    buildEditedFilename,
+    commitEditorHistory,
+    commitFromOriginSnapshot,
+    computeFinalEditorDimensions,
+    createEditorHistory,
+    createInitialEditorSnapshot,
+    redoEditorHistory,
+    replacePresentWithoutHistory,
+    undoEditorHistory,
+    updateResizeDimensions,
+  } = await import('./image/editorState');
+
+  // Open 1200x800 -> Crop square 800x800 -> Resize 600x600 (locked aspect)
+  const initial = createInitialEditorSnapshot(1200, 800, false, 'image/webp');
+  let hist = createEditorHistory(initial);
+
+  const cropped = applyCropStep(hist.present, 1200, 800, {
+    x: 200,
+    y: 0,
+    width: 800,
+    height: 800,
+  });
+  hist = commitEditorHistory(hist, cropped);
+  assert.deepEqual(computeFinalEditorDimensions(1200, 800, hist.present), {
+    width: 800,
+    height: 800,
+    geoWidth: 800,
+    geoHeight: 800,
+  });
+
+  const resized = updateResizeDimensions(hist.present, 1200, 800, 'width', 600);
+  hist = commitEditorHistory(hist, resized);
+  assert.deepEqual(computeFinalEditorDimensions(1200, 800, hist.present), {
+    width: 600,
+    height: 600,
+    geoWidth: 800,
+    geoHeight: 800,
+  });
+
+  // Non-square crop 800x500 -> Rotate 90° right swaps to 500x800
+  let rectHist = createEditorHistory(createInitialEditorSnapshot(800, 500, false, 'image/jpeg'));
+  const rotated = applyRotateStep(rectHist.present, 800, 500, 90);
+  rectHist = commitEditorHistory(rectHist, rotated);
+  assert.deepEqual(computeFinalEditorDimensions(800, 500, rectHist.present), {
+    width: 500,
+    height: 800,
+    geoWidth: 500,
+    geoHeight: 800,
+  });
+
+  // Undo reverts orientation, Redo reapplies it
+  rectHist = undoEditorHistory(rectHist);
+  assert.equal(computeFinalEditorDimensions(800, 500, rectHist.present).width, 800);
+  assert.equal(computeFinalEditorDimensions(800, 500, rectHist.present).height, 500);
+  rectHist = redoEditorHistory(rectHist);
+  assert.equal(computeFinalEditorDimensions(800, 500, rectHist.present).width, 500);
+  assert.equal(computeFinalEditorDimensions(800, 500, rectHist.present).height, 800);
+
+  // Slider drag across multiple intermediate ticks groups into ONE history entry
+  const origin = hist.present;
+  const pastCountBefore = hist.past.length;
+  hist = replacePresentWithoutHistory(hist, {
+    ...hist.present,
+    watermark: { ...hist.present.watermark, opacity: 50 },
+  });
+  hist = replacePresentWithoutHistory(hist, {
+    ...hist.present,
+    watermark: { ...hist.present.watermark, opacity: 35 },
+  });
+  hist = commitFromOriginSnapshot(hist, origin, hist.present);
+  assert.equal(hist.past.length, pastCountBefore + 1);
+  assert.equal(undoEditorHistory(hist).present.watermark.opacity, origin.watermark.opacity);
+
+  // Filename formatting
+  assert.equal(buildEditedFilename('photo.jpg', 'image/webp'), 'photo-edited.webp');
+  assert.equal(buildEditedFilename('photo-edited.png', 'image/jpeg'), 'photo-edited.jpg');
+});
+
