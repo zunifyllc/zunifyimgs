@@ -16,17 +16,17 @@ export function AboutPageView({ locale }: { locale: Locale }) {
       </h1>
       <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300">
         {isEs
-          ? 'ZunifyImage es una suite de herramientas de imagen todo en uno publicada por Zunify LLC. Está diseñada para convertir, comprimir, redimensionar, recortar, editar y limpiar metadatos de tus fotografías directamente en tu navegador sin enviarlas a ningún servidor.'
-          : 'ZunifyImage is an all-in-one browser image toolkit published by Zunify LLC. It is designed to convert, compress, resize, crop, edit, and clean photo metadata directly inside your browser without uploading your files to any server.'}
+          ? 'ZunifyImage es una suite de herramientas de imagen todo en uno publicada por Zunify LLC. En modo invitado, puedes convertir, comprimir, redimensionar, recortar, editar y limpiar metadatos directamente en tu navegador sin subir tus archivos. Si eliges crear una cuenta gratuita y hacer clic en Subir o Guardar proyecto, tus imágenes y proyectos editables se guardan en almacenamiento privado vinculado únicamente a tu cuenta.'
+          : 'ZunifyImage is an all-in-one image toolkit published by Zunify LLC. In guest mode, every conversion, compression, resize, crop, edit, and metadata cleanup runs directly inside your browser without uploading your files. When you choose to create an account and explicitly click Upload or Save Project, your original images and editable Photo Editor projects are saved in private cloud storage accessible only to your account.'}
       </p>
       <section className="space-y-2">
         <h2 className="text-xl font-bold text-slate-950 dark:text-white">
-          {isEs ? 'Arquitectura local y códecs propios' : 'Local architecture & self-hosted codecs'}
+          {isEs ? 'Arquitectura local y almacenamiento privado opcional' : 'Local processing & optional private cloud storage'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {isEs
-            ? 'El procesamiento de píxeles utiliza las APIs de Canvas del navegador junto con bibliotecas abiertas alojadas en el mismo despliegue: libheif-js (WebAssembly) para HEIC/HEIF, @jsquash/avif (WebAssembly) para codificación/decodificación AVIF, upng-js para cuantización de paleta PNG, exifr para inspección local de metadatos y JSZip para archivos por lotes.'
-            : 'Pixel processing relies on browser Canvas APIs alongside self-hosted open-source libraries served from the same deployment: libheif-js (WebAssembly) for HEIC/HEIF decoding, @jsquash/avif (WebAssembly) for AVIF encoding and fallback decoding, upng-js for PNG palette quantization, exifr for local EXIF/GPS inspection, and JSZip for local batch archive exports.'}
+            ? 'El procesamiento de píxeles utiliza las APIs de Canvas del navegador junto con bibliotecas abiertas alojadas en el mismo despliegue: libheif-js (WebAssembly) para HEIC/HEIF, @jsquash/avif (WebAssembly) para AVIF, upng-js para cuantización PNG, exifr para metadatos y JSZip para lotes. Las cuentas opcionales y proyectos guardados usan Neon PostgreSQL, Neon Auth y almacenamiento privado de Uploadthing.'
+            : 'Pixel processing relies on browser Canvas APIs alongside self-hosted open-source libraries served from the same deployment: libheif-js (WebAssembly) for HEIC/HEIF decoding, @jsquash/avif (WebAssembly) for AVIF encoding and fallback decoding, upng-js for PNG palette quantization, exifr for local EXIF/GPS inspection, and JSZip for local batch archive exports. Optional accounts and saved projects use Neon PostgreSQL, Neon Auth, and private Uploadthing storage.'}
         </p>
       </section>
       <section className="space-y-2">
@@ -35,8 +35,8 @@ export function AboutPageView({ locale }: { locale: Locale }) {
         </h2>
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {isEs
-            ? 'Cada herramienta se abre mediante navegación completa en un documento independiente sin anuncios ni rastreadores. El directorio público y las guías mantienen la publicidad opcional desactivada hasta que otorgues consentimiento.'
-            : 'Every image tool opens via full-document navigation into an isolated document free of advertising and analytics scripts. Optional ads on public directory and guide pages remain disabled until explicit consent is given.'}
+            ? 'Cada herramienta, el editor de fotos, las páginas de cuenta, Mis imágenes y Mis proyectos se abren como documentos limpios sin anuncios ni rastreadores.'
+            : 'Every image tool, the Photo Editor, account pages, My Images, and My Projects open as clean documents free of advertising and analytics scripts.'}
         </p>
       </section>
       <ConsentBanner locale={locale} />
@@ -98,45 +98,56 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
         {dict.legal.privacyTitle}
       </h1>
       <p className="text-sm text-slate-500 dark:text-slate-400">
-        {isEs ? 'Última actualización: 26 de noviembre de 2026 · Zunify LLC' : 'Last updated: November 26, 2026 · Zunify LLC'}
+        {isEs ? 'Última actualización: 27 de noviembre de 2026 · Zunify LLC' : 'Last updated: November 27, 2026 · Zunify LLC'}
       </p>
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
-          {isEs ? '1. Tus fotos permanecen en tu dispositivo' : '1. Your photos stay on your device'}
+          {isEs ? '1. Procesamiento local en modo invitado' : '1. Local processing in guest mode'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'ZunifyImage procesa imágenes íntegramente en la memoria de tu navegador. Los archivos seleccionados, nombres de archivo, miniaturas, etiquetas EXIF/GPS y bytes exportados nunca se envían a servidores de Zunify LLC, servicios de analítica ni redes publicitarias.'
-            : 'ZunifyImage processes images entirely in your browser memory. Selected files, filenames, thumbnails, EXIF/GPS metadata, canvases, and exported bytes are never transmitted to Zunify LLC servers, analytics services, crash reporters, or advertising networks.'}
+            ? 'Cuando usas cualquier herramienta o el Editor de fotos sin subir ni guardar en una cuenta, tus imágenes se procesan íntegramente en la memoria de tu navegador. Ningún archivo se envía a servidores de Zunify LLC mientras trabajas como invitado.'
+            : 'When you use any image tool or the Photo Editor without signing in and choosing Upload or Save Project, your photos are processed entirely in your browser memory. No image bytes are transmitted to Zunify LLC servers during guest editing or local export.'}
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
-          {isEs ? '2. Preferencias almacenadas localmente' : '2. Small local preferences'}
+          {isEs ? '2. Cuentas, Mis imágenes y proyectos guardados (opcional)' : '2. Optional accounts, My Images, and saved projects'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'Solo guardamos en tu navegador preferencias mínimas no personales: tema visual (claro/oscuro) y tu elección de consentimiento de cookies para páginas públicas.'
-            : 'We store only minimal non-personal preferences locally in your browser: your visual theme (light/dark) and your public-page advertising consent choice.'}
+            ? 'Si creas una cuenta y eliges explícitamente Subir o Guardar proyecto, almacenamos los datos de tu cuenta con Neon Auth, los metadatos de tus imágenes y pasos de edición en Neon PostgreSQL, y los archivos originales privados en Uploadthing con control de acceso privado. Los archivos nunca se suben automáticamente al abrir una foto y solo tu sesión autenticada puede leerlos o eliminarlos.'
+            : 'If you create an account and explicitly click Upload or Save Project, we store your account credentials via Neon Auth, your image metadata and editable project steps in Neon PostgreSQL, and your original image files in private Uploadthing storage. Files are never uploaded automatically when opened in the editor, and private stored assets can only be accessed, updated, or deleted by your authenticated account.'}
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
-          {isEs ? '3. Publicidad opcional en páginas públicas' : '3. Optional advertising on public pages'}
+          {isEs ? '3. Preferencias locales y cookies de sesión' : '3. Local preferences & session cookies'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'Todas las páginas de herramientas (/tools/* y /es/tools/*) son documentos limpios sin anuncios ni rastreadores. En páginas públicas elegibles (directorio y guías), los anuncios de Adsterra solo pueden cargarse si las unidades están configuradas y otorgas consentimiento explícito. Puedes cambiar tu elección en cualquier momento en Preferencias de Cookies.'
-            : 'All image workspace pages (/tools/* and /es/tools/*) are clean documents with zero advertising or tracking scripts. On eligible public directory and guide pages, Adsterra units load only when configured and explicitly accepted. You can change or withdraw consent anytime under Cookie Preferences.'}
+            ? 'Guardamos localmente tu tema visual (claro/oscuro) y tu elección de cookies en páginas públicas. Si inicias sesión, Neon Auth utiliza cookies de sesión HTTP-only para verificar tu identidad en el servidor.'
+            : 'We store your visual theme (light/dark) and public-page cookie preference locally. If you sign in, Neon Auth sets HTTP-only session cookies so the server can verify your account securely.'}
         </p>
       </section>
 
       <section className="space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
-          {isEs ? '4. Contacto' : '4. Contact'}
+          {isEs ? '4. Páginas limpias sin publicidad' : '4. Ad-free workspace & account pages'}
+        </h2>
+        <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+          {isEs
+            ? 'Todas las herramientas (/tools/*, /es/tools/*), el Editor de fotos, las páginas de cuenta, Mis proyectos y Mis imágenes están libres de anuncios y rastreadores. En páginas públicas elegibles (directorio y guías), los anuncios opcionales permanecen desactivados salvo consentimiento explícito.'
+            : 'All image workspace pages (/tools/*, /es/tools/*), the Photo Editor, account pages, My Projects, and My Images are clean documents with zero advertising or tracking scripts. On eligible public directory and guide pages, optional ads remain disabled unless configured and explicitly accepted.'}
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-slate-950 dark:text-white">
+          {isEs ? '5. Contacto' : '5. Contact'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           <a href={`mailto:${siteConfig.supportEmail}`} className="text-sky-700 underline dark:text-sky-400">
@@ -159,17 +170,17 @@ export function TermsPageView({ locale }: { locale: Locale }) {
         {dict.legal.termsTitle}
       </h1>
       <p className="text-sm text-slate-500 dark:text-slate-400">
-        {isEs ? 'Última actualización: 26 de noviembre de 2026 · Zunify LLC' : 'Last updated: November 26, 2026 · Zunify LLC'}
+        {isEs ? 'Última actualización: 27 de noviembre de 2026 · Zunify LLC' : 'Last updated: November 27, 2026 · Zunify LLC'}
       </p>
       <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         {isEs
-          ? 'ZunifyImage se ofrece tal cual para procesamiento local de imágenes en el navegador. Conservas todos los derechos sobre los archivos que proceses en tu dispositivo. Te recomendamos verificar siempre los resultados exportados y conservar copias de seguridad de tus originales.'
-          : 'ZunifyImage is provided as-is for local in-browser image processing. You retain all rights to every file you process on your device. Always verify exported files and retain backups of original masters before overwriting local archives.'}
+          ? 'ZunifyImage se ofrece tal cual para procesamiento local de imágenes en el navegador y almacenamiento privado opcional de proyectos cuando creas una cuenta. Conservas todos los derechos sobre los archivos que procesas o guardas. Te recomendamos conservar copias de seguridad de tus originales.'
+          : 'ZunifyImage is provided as-is for local browser image processing and optional private account storage for saved projects. You retain all rights to every file you process or store. Always verify exported files and retain backups of your original masters.'}
       </p>
       <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         {isEs
-          ? 'Los límites probados (50 MB por archivo y 48 megapíxeles) existen para proteger la estabilidad de tu navegador y pueden variar según la memoria de tu dispositivo.'
-          : 'Tested limits (50 MB per file and 48 megapixels) are enforced to protect browser stability and may vary depending on available device memory.'}
+          ? 'Los límites probados (50 MB locales, 25 MB en subida a la nube y 48 megapíxeles) existen para proteger la estabilidad del navegador y del servicio.'
+          : 'Tested limits (50 MB locally, 25 MB per cloud upload, and 48 megapixels) are enforced to protect browser and service stability.'}
       </p>
       <ConsentBanner locale={locale} />
     </div>

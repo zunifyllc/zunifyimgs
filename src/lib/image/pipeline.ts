@@ -33,6 +33,7 @@ import {
   encodeAvifLocally,
   encodePngLocally,
 } from './codecs';
+import { HeicGuardError } from './heicGuard';
 import {
   compareMetadataRemoval,
   inspectMetadataFromBytes,
@@ -365,14 +366,16 @@ export async function inspectAndDecodeFile(
     if (!ctx) throw new PipelineError('CORRUPT', 'Canvas context unavailable.');
     ctx.drawImage(img, 0, 0, targetW, targetH);
   } else if (signature.format === 'heic') {
-    const decoded = await decodeHeicLocally(bytes, options?.frameIndex ?? 0);
-    checkAborted(options?.signal);
-    if (decoded.width * decoded.height > MAX_PIXELS) {
-      throw new PipelineError('PIXEL_LIMIT', 'HEIC image exceeds 48 MP limit.', {
-        w: decoded.width,
-        h: decoded.height,
-      });
+    let decoded;
+    try {
+      decoded = await decodeHeicLocally(bytes, options?.frameIndex ?? 0, options?.signal);
+    } catch (err) {
+      if (err instanceof HeicGuardError) {
+        throw new PipelineError(err.code, err.message, err.details);
+      }
+      throw err;
     }
+    checkAborted(options?.signal);
     frameCount = decoded.frameCount;
     selectedFrameIndex = decoded.frameIndex;
     // libheif already applies irot/imir transformations to decoded pixels!

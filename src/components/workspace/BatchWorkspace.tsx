@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
-import { Archive, Download, Plus, Trash2, Upload, XCircle } from 'lucide-react';
+import { AlertTriangle, Archive, Download, Plus, Trash2, Upload, XCircle } from 'lucide-react';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import type { LocalizedToolView, OutputFormat, ResizeMode } from '@/lib/tools/types';
 import {
@@ -14,10 +14,12 @@ import {
   type ProcessResult,
 } from '@/lib/image/pipeline';
 import {
+  detectSignature,
   extensionForOutputFormat,
   formatBytesDecimal,
   resolveUniqueBatchFilename,
 } from '@/lib/image/signatures';
+import { inspectHeicFrameCountLocally } from '@/lib/image/codecs';
 
 interface BatchItem {
   id: string;
@@ -26,10 +28,29 @@ interface BatchItem {
   errorMessage?: string;
   result?: ProcessResult;
   uniqueDownloadName?: string;
+  frameCount?: number;
+  isMultiFrame?: boolean;
 }
 
 interface BatchWorkspaceProps {
   tool: LocalizedToolView;
+}
+
+async function detectBatchFileFrameCount(file: File): Promise<number> {
+  try {
+    const buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    const sig = detectSignature(bytes);
+    if (!sig.valid) return 1;
+    if (sig.frameCount > 1) return sig.frameCount;
+    if (sig.format === 'heic') {
+      const count = await inspectHeicFrameCountLocally(bytes);
+      return Math.max(1, count);
+    }
+    return 1;
+  } catch {
+    return 1;
+  }
 }
 
 export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
@@ -55,6 +76,7 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
   const [isRunning, setIsRunning] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const [multiFrameConfirmed, setMultiFrameConfirmed] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -83,7 +105,21 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
       status: 'pending',
     }));
     setItems((prev) => [...prev, ...added]);
+    setMultiFrameConfirmed(false);
     setStatusMessage('');
+
+    // Inspect multi-frame GIF / multi-image HEIC files proactively before flattening
+    for (const entry of added) {
+      void detectBatchFileFrameCount(entry.file).then((frameCount) => {
+        if (frameCount > 1) {
+          setItems((prev) =>
+            prev.map((it) =>
+              it.id === entry.id ? { ...it, frameCount, isMultiFrame: true } : it
+            )
+          );
+        }
+      });
+    }
   };
 
   const removeItem = (id: string) => {
@@ -96,6 +132,18 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
     });
   };
 
+  const removeMultiFrameItems = () => {
+    setItems((prev) => {
+      for (const it of prev) {
+        if (it.isMultiFrame && it.result?.url) {
+          URL.revokeObjectURL(it.result.url);
+        }
+      }
+      return prev.filter((i) => !i.isMultiFrame);
+    });
+    setMultiFrameConfirmed(false);
+  };
+
   const clearAll = () => {
     abortRef.current?.abort();
     for (const item of items) {
@@ -103,6 +151,7 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
     }
     setItems([]);
     setIsRunning(false);
+    setMultiFrameConfirmed(false);
     setStatusMessage('');
   };
 
@@ -137,8 +186,8 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
     return w.errorCorrupt;
   };
 
-  const startBatch = async () => {
-    if (items.length === 0 || isRunning) return;
+  const runBatchItems = async (targetItems: BatchItem[]) => {
+    if (targetItems.length === 0 || isRunning) return;
     setIsRunning(true);
     setStatusMessage('');
     const controller = new AbortController();
@@ -147,7 +196,7 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
     // Reset previous results on pending/re-run items while preserving unique naming registry
     const ext = extensionForOutputFormat(outputFormat);
     const usedNames = new Set<string>();
-    const snapshot = items.map((item) => {
+    const snapshot = targetItems.map((item) => {
       if (item.result?.url) URL.revokeObjectURL(item.result.url);
       const uniqueDownloadName = resolveUniqueBatchFilename(item.file.name, ext, usedNames);
       return {
@@ -235,6 +284,28 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
     setIsRunning(false);
   };
 
+  const multiFrameItems = items.filter((it) => it.isMultiFrame);
+  const needsMultiFrameConfirm = multiFrameItems.length > 0 && !multiFrameConfirmed;
+
+  const startBatch = async () => {
+    if (needsMultiFrameConfirm) return;
+    await runBatchItems(items);
+  };
+
+  const skipMultiFrameAndRun = async () => {
+    const remaining = items.filter((it) => !it.isMultiFrame);
+    for (const it of items) {
+      if (it.isMultiFrame && it.result?.url) {
+        URL.revokeObjectURL(it.result.url);
+      }
+    }
+    setItems(remaining);
+    setMultiFrameConfirmed(true);
+    if (remaining.length > 0) {
+      await runBatchItems(remaining);
+    }
+  };
+
   const downloadZip = async () => {
     const succeeded = items.filter((it) => it.status === 'done' && it.result);
     if (succeeded.length === 0) return;
@@ -318,6 +389,60 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
           </div>
         </div>
 
+        {/* Multi-frame GIF / HEIC explicit warning before flattening */}
+        {needsMultiFrameConfirm && (
+          <div
+            role="alert"
+            data-testid="batch-multiframe-warning"
+            className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 space-y-3 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-semibold">
+                  {w.batchMultiFrameTitle.replace('{count}', String(multiFrameItems.length))}
+                </p>
+                <p className="text-xs leading-relaxed">{w.batchMultiFrameBody}</p>
+              </div>
+            </div>
+            <ul className="space-y-0.5 pl-6 text-xs font-mono">
+              {multiFrameItems.map((mf) => (
+                <li key={mf.id}>
+                  • {mf.file.name} ({mf.frameCount} frames)
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="batch-multiframe-continue"
+                onClick={() => setMultiFrameConfirmed(true)}
+                className="inline-flex h-9 items-center rounded-md bg-amber-700 px-3 text-xs font-semibold text-white hover:bg-amber-800"
+              >
+                {w.batchMultiFrameContinue}
+              </button>
+              {items.length > multiFrameItems.length && (
+                <button
+                  type="button"
+                  data-testid="batch-multiframe-skip"
+                  onClick={() => void skipMultiFrameAndRun()}
+                  className="inline-flex h-9 items-center rounded-md border border-amber-400 bg-white px-3 text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-100"
+                >
+                  {w.batchMultiFrameSkip}
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="batch-multiframe-remove"
+                onClick={removeMultiFrameItems}
+                className="inline-flex h-9 items-center rounded-md border border-amber-400 bg-white px-3 text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-100"
+              >
+                {w.batchMultiFrameRemove}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* File queue table */}
         {items.length > 0 && (
           <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -342,6 +467,11 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-slate-900 dark:text-slate-100">
                       {item.result?.fileName || item.file.name}
+                      {item.isMultiFrame && (
+                        <span className="ml-2 font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                          [{item.frameCount}f]
+                        </span>
+                      )}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600 tabular-nums dark:text-slate-400">
                       <span>{formatBytesDecimal(item.file.size)}</span>
@@ -586,8 +716,9 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
             {!isRunning ? (
               <button
                 type="button"
-                disabled={items.length === 0}
-                onClick={startBatch}
+                disabled={items.length === 0 || needsMultiFrameConfirm}
+                onClick={() => void startBatch()}
+                data-testid="batch-start-button"
                 className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
               >
                 {w.batchStart}
@@ -607,7 +738,7 @@ export function BatchWorkspace({ tool }: BatchWorkspaceProps) {
               <button
                 type="button"
                 disabled={isZipping}
-                onClick={downloadZip}
+                onClick={() => void downloadZip()}
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-emerald-700 bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 dark:border-emerald-500 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
               >
                 <Archive className="h-4 w-4" aria-hidden="true" />

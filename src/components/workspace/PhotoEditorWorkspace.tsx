@@ -5,6 +5,9 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  Cloud,
+  CloudUpload,
+  CopyPlus,
   Crop as CropIcon,
   Download,
   Grid,
@@ -40,11 +43,16 @@ import {
   commitFromOriginSnapshot,
   computeFinalEditorDimensions,
   createEditorHistory,
+  createGenerationGuard,
   createInitialEditorSnapshot,
+  deserializePersistedEditorState,
   EDITOR_MAX_DIM,
   EDITOR_MIN_DIM,
+  findUnreferencedOverlayIds,
   redoEditorHistory,
   replacePresentWithoutHistory,
+  serializeEditorSnapshot,
+  snapshotsEqual,
   undoEditorHistory,
   updateResizeDimensions,
   type EditorExportFormat,
@@ -52,13 +60,27 @@ import {
   type EditorSnapshot,
   type EditorTab,
 } from '@/lib/image/editorState';
-import { formatBytesDecimal } from '@/lib/image/signatures';
+import { formatBytesDecimal, sanitizeBaseName } from '@/lib/image/signatures';
 import {
   clampCropRect,
   createCenteredAspectCrop,
   type Rect,
   type WatermarkAnchor,
 } from '@/lib/image/geometry';
+import {
+  CloudApiError,
+  createCloudProject,
+  downloadPrivateAssetAsFile,
+  fetchCloudStatus,
+  fetchUserAsset,
+  fetchUserProject,
+  updateCloudProject,
+  uploadPrivateAsset,
+  type CloudProjectDto,
+  type CloudStatusResponse,
+} from '@/lib/cloud/client';
+import { CloudUnavailableNotice } from '@/components/account/CloudUnavailableNotice';
+import { InlineEditorAuthModal } from '@/components/account/InlineEditorAuthModal';
 import { CropOverlay } from './CropOverlay';
 
 interface PhotoEditorWorkspaceProps {
@@ -66,6 +88,20 @@ interface PhotoEditorWorkspaceProps {
   initialFile?: File | null;
   sourceToolName?: string;
   onExitHandoff?: () => void;
+}
+
+interface OverlayRegistryEntry {
+  source: DecodedSourceImage;
+  cloudAssetId: string | null;
+}
+
+interface CloudProjectSession {
+  projectId: string | null;
+  revision: number;
+  originalAssetId: string | null;
+  savedSnapshot: EditorSnapshot | null;
+  savedTitle: string;
+  savedWatermarkAssetId: string | null;
 }
 
 const FORMAT_OPTIONS: Array<{ value: EditorExportFormat; label: string; ext: string }> = [
@@ -119,6 +155,13 @@ function formatEditorPipelineError(err: unknown, locale: LocalizedToolView['loca
   return err instanceof Error ? err.message : w.errorCorrupt;
 }
 
+function generateClientId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export function PhotoEditorWorkspace({
   tool,
   initialFile = null,
@@ -148,10 +191,14 @@ export function PhotoEditorWorkspace({
   const [widthInput, setWidthInput] = useState<string>('1200');
   const [heightInput, setHeightInput] = useState<string>('800');
 
-  // Optional image watermark overlay decoded locally
-  const [overlaySource, setOverlaySource] = useState<DecodedSourceImage | null>(null);
+  // State snapshot of overlayRegistryRef so render reads pure React state (never ref.current)
+  const [overlayEntries, setOverlayEntries] = useState<Record<string, OverlayRegistryEntry>>({});
+
+  // Multi-frame GIF / multi-image HEIC explicit confirmation before flattening/export
+  const [multiFramePendingConfirm, setMultiFramePendingConfirm] = useState<boolean>(false);
 
   const [isLoadingFile, setIsLoadingFile] = useState<boolean>(Boolean(initialFile));
+  const [loadingCloudLabel, setLoadingCloudLabel] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showCheckerboard, setShowCheckerboard] = useState<boolean>(true);
@@ -161,14 +208,33 @@ export function PhotoEditorWorkspace({
   const [cropBaseUrl, setCropBaseUrl] = useState<string | null>(null);
   const [exportResult, setExportResult] = useState<ProcessResult | null>(null);
 
+  // Cloud account & saved project state
+  const [cloudStatus, setCloudStatus] = useState<CloudStatusResponse | null>(null);
+  const [projectTitle, setProjectTitle] = useState<string>('');
+  const [cloudSession, setCloudSession] = useState<CloudProjectSession>({
+    projectId: null,
+    revision: 0,
+    originalAssetId: null,
+    savedSnapshot: null,
+    savedTitle: '',
+    savedWatermarkAssetId: null,
+  });
+  const [isSavingCloud, setIsSavingCloud] = useState<boolean>(false);
+  const [saveStageLabel, setSaveStageLabel] = useState<string | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [showCloudUnavailableInline, setShowCloudUnavailableInline] = useState<boolean>(false);
+  const [conflictProject, setConflictProject] = useState<CloudProjectDto | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const overlayInputRef = useRef<HTMLInputElement | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const exportAbortRef = useRef<AbortController | null>(null);
+  const loadGuardRef = useRef(createGenerationGuard());
   const previewUrlRef = useRef<string | null>(null);
   const cropBaseUrlRef = useRef<string | null>(null);
   const exportResultRef = useRef<ProcessResult | null>(null);
   const sourceRef = useRef<DecodedSourceImage | null>(null);
-  const overlayRef = useRef<DecodedSourceImage | null>(null);
+  const overlayRegistryRef = useRef<Map<string, OverlayRegistryEntry>>(new Map());
+  const pendingCreateIdempotencyKeyRef = useRef<string | null>(null);
 
   // Origin snapshot captured at pointer-down / text-focus to group continuous edits into 1 Undo step
   const gestureOriginRef = useRef<EditorSnapshot | null>(null);
@@ -177,12 +243,29 @@ export function PhotoEditorWorkspace({
   const canUndo = history.past.length > 0;
   const canRedo = history.future.length > 0;
 
+  // Resolve active watermark overlay entry from state mirror by snapshot.watermark.overlayAssetId
+  const activeOverlayEntry = useMemo(() => {
+    const id = snapshot.watermark.hasImageOverlay ? snapshot.watermark.overlayAssetId : null;
+    if (!id) return null;
+    return overlayEntries[id] ?? null;
+  }, [snapshot.watermark.hasImageOverlay, snapshot.watermark.overlayAssetId, overlayEntries]);
+
+  const activeOverlaySource = activeOverlayEntry?.source ?? null;
+
   const dims = useMemo(() => {
     if (!source) {
       return { width: 0, height: 0, geoWidth: 0, geoHeight: 0 };
     }
     return computeFinalEditorDimensions(source.width, source.height, snapshot);
   }, [source, snapshot]);
+
+  const isDirty = useMemo(() => {
+    if (!source) return false;
+    if (!cloudSession.projectId || !cloudSession.savedSnapshot) return true;
+    const normalizedTitle = projectTitle.trim() || sanitizeBaseName(source.file.name);
+    if (normalizedTitle !== cloudSession.savedTitle) return true;
+    return !snapshotsEqual(snapshot, cloudSession.savedSnapshot);
+  }, [cloudSession, projectTitle, snapshot, source]);
 
   const clearExportResult = useCallback(() => {
     if (exportResultRef.current) {
@@ -191,6 +274,38 @@ export function PhotoEditorWorkspace({
     }
     setExportResult(null);
   }, []);
+
+  const syncOverlayEntriesState = useCallback(() => {
+    const next: Record<string, OverlayRegistryEntry> = {};
+    for (const [key, val] of overlayRegistryRef.current.entries()) {
+      next[key] = val;
+    }
+    setOverlayEntries(next);
+  }, []);
+
+  const releaseAllOverlays = useCallback(() => {
+    for (const entry of overlayRegistryRef.current.values()) {
+      releaseDecodedSource(entry.source);
+    }
+    overlayRegistryRef.current.clear();
+    setOverlayEntries({});
+  }, []);
+
+  const gcUnreferencedOverlays = useCallback(
+    (nextHistory: EditorHistoryState) => {
+      const staleIds = findUnreferencedOverlayIds(overlayRegistryRef.current.keys(), nextHistory);
+      if (staleIds.length === 0) return;
+      for (const id of staleIds) {
+        const entry = overlayRegistryRef.current.get(id);
+        if (entry) {
+          releaseDecodedSource(entry.source);
+          overlayRegistryRef.current.delete(id);
+        }
+      }
+      syncOverlayEntriesState();
+    },
+    [syncOverlayEntriesState]
+  );
 
   const formatPipelineError = useCallback(
     (err: unknown): string => formatEditorPipelineError(err, tool.locale),
@@ -214,117 +329,278 @@ export function PhotoEditorWorkspace({
     const origin = gestureOriginRef.current;
     if (!origin) return;
     gestureOriginRef.current = null;
-    setHistory((prev) => commitFromOriginSnapshot(prev, origin, prev.present));
-  }, []);
+    setHistory((prev) => {
+      const next = commitFromOriginSnapshot(prev, origin, prev.present);
+      gcUnreferencedOverlays(next);
+      return next;
+    });
+  }, [gcUnreferencedOverlays]);
 
   const commitSnapshot = useCallback(
     (updater: (prev: EditorSnapshot) => EditorSnapshot) => {
       flushPendingGesture();
       clearExportResult();
-      const nextSnap = updater(history.present);
-      if (sourceRef.current) {
-        const nextDims = computeFinalEditorDimensions(
-          sourceRef.current.width,
-          sourceRef.current.height,
-          nextSnap
-        );
-        setWidthInput(String(nextDims.width));
-        setHeightInput(String(nextDims.height));
-      }
-      setHistory((prev) => commitEditorHistory(prev, nextSnap));
+      setHistory((prev) => {
+        const nextSnap = updater(prev.present);
+        if (sourceRef.current) {
+          const nextDims = computeFinalEditorDimensions(
+            sourceRef.current.width,
+            sourceRef.current.height,
+            nextSnap
+          );
+          setWidthInput(String(nextDims.width));
+          setHeightInput(String(nextDims.height));
+        }
+        const next = commitEditorHistory(prev, nextSnap);
+        gcUnreferencedOverlays(next);
+        return next;
+      });
     },
-    [clearExportResult, flushPendingGesture, history.present]
+    [clearExportResult, flushPendingGesture, gcUnreferencedOverlays]
   );
 
+  // Fetch cloud service + auth status on mount and when auth changes
+  useEffect(() => {
+    let active = true;
+    const refreshStatus = () => {
+      void fetchCloudStatus()
+        .then((res) => {
+          if (active) setCloudStatus(res);
+        })
+        .catch(() => {
+          // Non-blocking: guest editing works regardless of status endpoint
+        });
+    };
+    refreshStatus();
+    window.addEventListener('zunifyimage-auth-change', refreshStatus);
+    return () => {
+      active = false;
+      window.removeEventListener('zunifyimage-auth-change', refreshStatus);
+    };
+  }, []);
+
+  /**
+   * Race-safe local photo loader guarded by monotonic generation counter + AbortSignal.
+   * Rapid file replacement cancels the previous decode and disposes any stale decoded canvas.
+   */
   const loadPhotoFile = useCallback(
-    async (file: File) => {
-      abortRef.current?.abort();
+    async (
+      file: File,
+      options?: {
+        frameIndex?: number;
+        keepMultiFrameConfirmed?: boolean;
+        cloudAssetId?: string | null;
+        restoredProject?: {
+          project: CloudProjectDto;
+          watermarkEntry?: { assetId: string; decoded: DecodedSourceImage } | null;
+        } | null;
+      }
+    ) => {
+      exportAbortRef.current?.abort();
+      const { generation, signal } = loadGuardRef.current.begin();
+
       setIsLoadingFile(true);
       setErrorMessage(null);
+      setConflictProject(null);
       clearExportResult();
       gestureOriginRef.current = null;
 
       try {
-        const decoded = await inspectAndDecodeFile(file);
+        const decoded = await inspectAndDecodeFile(file, {
+          frameIndex: options?.frameIndex ?? 0,
+          signal,
+        });
+
+        // Discard stale completion if user already picked a newer file
+        if (!loadGuardRef.current.isCurrent(generation) || signal.aborted) {
+          releaseDecodedSource(decoded);
+          return;
+        }
+
         if (sourceRef.current) {
           releaseDecodedSource(sourceRef.current);
         }
+        releaseAllOverlays();
+
         sourceRef.current = decoded;
         setSource(decoded);
 
-        const preferredFmt = preferredExportFormatForSource(
-          decoded.signature.mime,
-          decoded.hasTransparency
+        const isMultiFrame = decoded.frameCount > 1;
+        setMultiFramePendingConfirm(
+          isMultiFrame && !options?.keepMultiFrameConfirmed && !options?.restoredProject
         );
-        const initialSnap = createInitialEditorSnapshot(
-          decoded.width,
-          decoded.height,
-          decoded.hasTransparency,
-          preferredFmt
-        );
-        setHistory(createEditorHistory(initialSnap));
-        syncCropAndInputsFromSnapshot(decoded.width, decoded.height, initialSnap, null);
-        setActiveTab('crop');
+
+        if (options?.restoredProject) {
+          const { project, watermarkEntry } = options.restoredProject;
+          if (watermarkEntry) {
+            overlayRegistryRef.current.set(watermarkEntry.assetId, {
+              source: watermarkEntry.decoded,
+              cloudAssetId: watermarkEntry.assetId,
+            });
+            syncOverlayEntriesState();
+          }
+
+          const restoredSnap = deserializePersistedEditorState(
+            project.editorState,
+            watermarkEntry?.assetId ?? null
+          );
+          setHistory(createEditorHistory(restoredSnap));
+          syncCropAndInputsFromSnapshot(decoded.width, decoded.height, restoredSnap, null);
+          setProjectTitle(project.title);
+          setCloudSession({
+            projectId: project.id,
+            revision: project.revision,
+            originalAssetId: project.originalAssetId,
+            savedSnapshot: restoredSnap,
+            savedTitle: project.title,
+            savedWatermarkAssetId: project.watermarkAssetId,
+          });
+          pendingCreateIdempotencyKeyRef.current = null;
+          setActiveTab('crop');
+        } else {
+          const preferredFmt = preferredExportFormatForSource(
+            decoded.signature.mime,
+            decoded.hasTransparency
+          );
+          const initialSnap = createInitialEditorSnapshot(
+            decoded.width,
+            decoded.height,
+            decoded.hasTransparency,
+            preferredFmt
+          );
+          setHistory(createEditorHistory(initialSnap));
+          syncCropAndInputsFromSnapshot(decoded.width, decoded.height, initialSnap, null);
+          const defaultTitle = sanitizeBaseName(file.name);
+          setProjectTitle(defaultTitle);
+          setCloudSession({
+            projectId: null,
+            revision: 0,
+            originalAssetId: options?.cloudAssetId ?? null,
+            savedSnapshot: null,
+            savedTitle: '',
+            savedWatermarkAssetId: null,
+          });
+          pendingCreateIdempotencyKeyRef.current = null;
+          setActiveTab('crop');
+        }
       } catch (err) {
+        if (!loadGuardRef.current.isCurrent(generation)) return;
+        if (err instanceof PipelineError && err.code === 'CANCELLED') return;
         setErrorMessage(formatPipelineError(err));
       } finally {
-        setIsLoadingFile(false);
+        if (loadGuardRef.current.isCurrent(generation)) {
+          setIsLoadingFile(false);
+          setLoadingCloudLabel(null);
+        }
       }
     },
-    [clearExportResult, formatPipelineError, syncCropAndInputsFromSnapshot]
+    [
+      clearExportResult,
+      formatPipelineError,
+      releaseAllOverlays,
+      syncCropAndInputsFromSnapshot,
+      syncOverlayEntriesState,
+    ]
+  );
+
+  // Reopen saved cloud project by ID (?project=<id>)
+  const reopenSavedProject = useCallback(
+    async (projectId: string) => {
+      setIsLoadingFile(true);
+      setLoadingCloudLabel(ed.loadingProject);
+      setErrorMessage(null);
+      try {
+        const project = await fetchUserProject(projectId);
+        if (!project.originalAsset) {
+          throw new Error('Original image asset is missing for this project.');
+        }
+
+        const originalFile = await downloadPrivateAssetAsFile({
+          assetId: project.originalAssetId,
+          filename: project.originalAsset.originalFilename,
+          mimeType: project.originalAsset.detectedMime,
+        });
+
+        let watermarkEntry: { assetId: string; decoded: DecodedSourceImage } | null = null;
+        if (project.watermarkAssetId && project.watermarkAsset) {
+          const wmFile = await downloadPrivateAssetAsFile({
+            assetId: project.watermarkAssetId,
+            filename: project.watermarkAsset.originalFilename,
+            mimeType: project.watermarkAsset.detectedMime,
+          });
+          const decodedWm = await inspectAndDecodeFile(wmFile);
+          watermarkEntry = { assetId: project.watermarkAssetId, decoded: decodedWm };
+        }
+
+        await loadPhotoFile(originalFile, {
+          cloudAssetId: project.originalAssetId,
+          restoredProject: { project, watermarkEntry },
+        });
+      } catch (err) {
+        setIsLoadingFile(false);
+        setLoadingCloudLabel(null);
+        setErrorMessage(err instanceof Error ? err.message : 'Could not open saved project.');
+      }
+    },
+    [ed.loadingProject, loadPhotoFile]
+  );
+
+  // Open existing private library asset (?asset=<id>) into a new editing session
+  const openLibraryAsset = useCallback(
+    async (assetId: string) => {
+      setIsLoadingFile(true);
+      setLoadingCloudLabel(ed.loadingProject);
+      setErrorMessage(null);
+      try {
+        const asset = await fetchUserAsset(assetId);
+        const file = await downloadPrivateAssetAsFile({
+          assetId: asset.id,
+          filename: asset.originalFilename,
+          mimeType: asset.detectedMime,
+        });
+        await loadPhotoFile(file, { cloudAssetId: asset.id });
+      } catch (err) {
+        setIsLoadingFile(false);
+        setLoadingCloudLabel(null);
+        setErrorMessage(err instanceof Error ? err.message : 'Could not load image from My Images.');
+      }
+    },
+    [ed.loadingProject, loadPhotoFile]
   );
 
   // Auto-load handed-off file from "Continue editing" / "Seguir editando" in memory
   useEffect(() => {
     if (!initialFile) return;
-    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void loadPhotoFile(initialFile);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialFile, loadPhotoFile]);
 
-    void (async () => {
-      try {
-        const decoded = await inspectAndDecodeFile(initialFile);
-        if (cancelled) {
-          releaseDecodedSource(decoded);
-          return;
-        }
-        if (sourceRef.current) {
-          releaseDecodedSource(sourceRef.current);
-        }
-        sourceRef.current = decoded;
-        setSource(decoded);
-
-        const preferredFmt = preferredExportFormatForSource(
-          decoded.signature.mime,
-          decoded.hasTransparency
-        );
-        const initialSnap = createInitialEditorSnapshot(
-          decoded.width,
-          decoded.height,
-          decoded.hasTransparency,
-          preferredFmt
-        );
-        setHistory(createEditorHistory(initialSnap));
-        syncCropAndInputsFromSnapshot(decoded.width, decoded.height, initialSnap, null);
-        setActiveTab('crop');
-        setErrorMessage(null);
-      } catch (err) {
-        if (!cancelled) {
-          setErrorMessage(formatPipelineError(err));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingFile(false);
-        }
+  // Auto-load saved project (?project=<id>) or library image (?asset=<id>) on mount
+  useEffect(() => {
+    if (initialFile) return;
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get('project');
+    const assetId = params.get('asset');
+    if (!projectId && !assetId) return;
+    const timer = window.setTimeout(() => {
+      if (projectId) {
+        void reopenSavedProject(projectId);
+      } else if (assetId) {
+        void openLibraryAsset(assetId);
       }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [initialFile, formatPipelineError, syncCropAndInputsFromSnapshot]);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialFile, openLibraryAsset, reopenSavedProject]);
 
   // Clipboard paste support
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
       const items = e.clipboardData?.items;
       if (!items) return;
       for (const item of Array.from(items)) {
@@ -344,15 +620,21 @@ export function PhotoEditorWorkspace({
     return () => window.removeEventListener('paste', onPaste);
   }, [loadPhotoFile]);
 
-  // Cleanup canvases and object URLs on unmount
+  // Cleanup canvases, overlay registry, and object URLs on unmount
   useEffect(() => {
+    const guard = loadGuardRef.current;
+    const overlayMap = overlayRegistryRef.current;
     return () => {
-      abortRef.current?.abort();
+      guard.invalidate();
+      exportAbortRef.current?.abort();
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       if (cropBaseUrlRef.current) URL.revokeObjectURL(cropBaseUrlRef.current);
       if (exportResultRef.current) URL.revokeObjectURL(exportResultRef.current.url);
       if (sourceRef.current) releaseDecodedSource(sourceRef.current);
-      if (overlayRef.current) releaseDecodedSource(overlayRef.current);
+      for (const entry of overlayMap.values()) {
+        releaseDecodedSource(entry.source);
+      }
+      overlayMap.clear();
     };
   }, []);
 
@@ -366,7 +648,7 @@ export function PhotoEditorWorkspace({
         const previewCanvas = renderEditorCanvas(
           source.canvas,
           snapshot,
-          overlaySource?.canvas ?? null,
+          activeOverlaySource?.canvas ?? null,
           { maxPreviewDim: 1100, geometryOnly: false }
         );
 
@@ -409,7 +691,7 @@ export function PhotoEditorWorkspace({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [source, snapshot, overlaySource]);
+  }, [source, snapshot, activeOverlaySource]);
 
   const handleUndo = useCallback(() => {
     const origin = gestureOriginRef.current;
@@ -459,11 +741,6 @@ export function PhotoEditorWorkspace({
     if (!sourceRef.current) return;
     flushPendingGesture();
     clearExportResult();
-    if (overlayRef.current) {
-      releaseDecodedSource(overlayRef.current);
-      overlayRef.current = null;
-      setOverlaySource(null);
-    }
     const preferredFmt = preferredExportFormatForSource(
       sourceRef.current.signature.mime,
       sourceRef.current.hasTransparency
@@ -474,14 +751,19 @@ export function PhotoEditorWorkspace({
       sourceRef.current.hasTransparency,
       preferredFmt
     );
-    setHistory((prev) => commitEditorHistory(prev, fresh));
+    // Keep overlays in registry until no longer referenced by Undo history!
+    setHistory((prev) => {
+      const next = commitEditorHistory(prev, fresh);
+      gcUnreferencedOverlays(next);
+      return next;
+    });
     syncCropAndInputsFromSnapshot(
       sourceRef.current.width,
       sourceRef.current.height,
       fresh,
       null
     );
-  }, [clearExportResult, flushPendingGesture, syncCropAndInputsFromSnapshot]);
+  }, [clearExportResult, flushPendingGesture, gcUnreferencedOverlays, syncCropAndInputsFromSnapshot]);
 
   // Keyboard shortcuts for Undo / Redo
   useEffect(() => {
@@ -523,7 +805,11 @@ export function PhotoEditorWorkspace({
     const nextDims = computeFinalEditorDimensions(source.width, source.height, nextSnap);
     flushPendingGesture();
     clearExportResult();
-    setHistory((prev) => commitEditorHistory(prev, nextSnap));
+    setHistory((prev) => {
+      const next = commitEditorHistory(prev, nextSnap);
+      gcUnreferencedOverlays(next);
+      return next;
+    });
     setDraftCropRect({ x: 0, y: 0, width: nextDims.geoWidth, height: nextDims.geoHeight });
     setCropAspect(null);
     setWidthInput(String(nextDims.width));
@@ -536,7 +822,11 @@ export function PhotoEditorWorkspace({
     const nextDims = computeFinalEditorDimensions(source.width, source.height, nextSnap);
     flushPendingGesture();
     clearExportResult();
-    setHistory((prev) => commitEditorHistory(prev, nextSnap));
+    setHistory((prev) => {
+      const next = commitEditorHistory(prev, nextSnap);
+      gcUnreferencedOverlays(next);
+      return next;
+    });
     setDraftCropRect({ x: 0, y: 0, width: nextDims.geoWidth, height: nextDims.geoHeight });
     setCropAspect(null);
     setWidthInput(String(nextDims.width));
@@ -621,19 +911,24 @@ export function PhotoEditorWorkspace({
     flushPendingGesture();
   };
 
+  // Bug A fix: store every decoded watermark overlay in overlayRegistryRef keyed by unique ID
+  // so Logo A -> Logo B -> Undo restores Logo A visually & on export, and Redo restores Logo B!
   const handleSelectOverlayLogo = async (file: File) => {
     try {
       const decoded = await inspectAndDecodeFile(file);
-      if (overlayRef.current) {
-        releaseDecodedSource(overlayRef.current);
-      }
-      overlayRef.current = decoded;
-      setOverlaySource(decoded);
+      const localOverlayId = generateClientId('wm-local');
+      overlayRegistryRef.current.set(localOverlayId, {
+        source: decoded,
+        cloudAssetId: null,
+      });
+      syncOverlayEntriesState();
+
       commitSnapshot((prev) => ({
         ...prev,
         watermark: {
           ...prev.watermark,
           hasImageOverlay: true,
+          overlayAssetId: localOverlayId,
         },
       }));
     } catch (err) {
@@ -642,26 +937,199 @@ export function PhotoEditorWorkspace({
   };
 
   const handleRemoveOverlayLogo = () => {
-    if (overlayRef.current) {
-      releaseDecodedSource(overlayRef.current);
-      overlayRef.current = null;
-    }
-    setOverlaySource(null);
+    // Do NOT release the decoded overlay here because Undo can still restore it!
+    // Unreferenced overlays are released automatically by gcUnreferencedOverlays.
     commitSnapshot((prev) => ({
       ...prev,
       watermark: {
         ...prev.watermark,
         hasImageOverlay: false,
+        overlayAssetId: null,
       },
     }));
   };
 
+  // Explicit Save Project / Save as new project flow (never uploads automatically in guest mode)
+  const executeCloudSave = useCallback(
+    async (mode: 'save' | 'save-as-new') => {
+      if (!sourceRef.current || isSavingCloud) return;
+      flushPendingGesture();
+
+      // Refresh cloud status if unknown
+      let status = cloudStatus;
+      if (!status) {
+        try {
+          status = await fetchCloudStatus();
+          setCloudStatus(status);
+        } catch {
+          status = null;
+        }
+      }
+
+      if (!status || !status.services.allConfigured) {
+        setShowCloudUnavailableInline(true);
+        return;
+      }
+
+      if (!status.authenticated) {
+        setShowAuthModal(true);
+        return;
+      }
+
+      setShowCloudUnavailableInline(false);
+      setConflictProject(null);
+      setIsSavingCloud(true);
+      setErrorMessage(null);
+
+      try {
+        const currentSource = sourceRef.current;
+        let originalAssetId = cloudSession.originalAssetId;
+
+        // Upload original image privately ONLY on first save (or when original isn't in cloud yet)
+        if (!originalAssetId) {
+          setSaveStageLabel(ed.uploadingAssets);
+          let previewBlob: Blob | null = null;
+          if (currentSource.signature.format === 'heic') {
+            previewBlob = await new Promise<Blob | null>((resolve) => {
+              currentSource.canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.85);
+            });
+          }
+          const uploadedOrig = await uploadPrivateAsset({
+            file: currentSource.file,
+            purpose: 'original',
+            width: currentSource.width,
+            height: currentSource.height,
+            hasTransparency: currentSource.hasTransparency,
+            previewBlob,
+          });
+          originalAssetId = uploadedOrig.id;
+        }
+
+        // Upload active image watermark ONLY if active and not yet uploaded to cloud
+        let watermarkCloudAssetId: string | null = null;
+        const currentSnap = history.present;
+        if (currentSnap.watermark.hasImageOverlay && currentSnap.watermark.overlayAssetId) {
+          const entry = overlayRegistryRef.current.get(currentSnap.watermark.overlayAssetId);
+          if (entry) {
+            if (entry.cloudAssetId) {
+              watermarkCloudAssetId = entry.cloudAssetId;
+            } else {
+              setSaveStageLabel(ed.uploadingAssets);
+              // If user picked an SVG watermark locally, rasterize to PNG for safe private cloud storage
+              let fileToUpload = entry.source.file;
+              if (entry.source.signature.format === 'svg') {
+                const pngBlob = await new Promise<Blob | null>((resolve) => {
+                  entry.source.canvas.toBlob((b) => resolve(b), 'image/png');
+                });
+                if (!pngBlob) {
+                  throw new Error('Could not prepare watermark overlay for cloud storage.');
+                }
+                fileToUpload = new File([pngBlob], `${sanitizeBaseName(entry.source.file.name)}.png`, {
+                  type: 'image/png',
+                });
+              }
+              const uploadedWm = await uploadPrivateAsset({
+                file: fileToUpload,
+                purpose: 'watermark',
+                width: entry.source.width,
+                height: entry.source.height,
+                hasTransparency: entry.source.hasTransparency,
+              });
+              entry.cloudAssetId = uploadedWm.id;
+              watermarkCloudAssetId = uploadedWm.id;
+            }
+          }
+        }
+
+        setSaveStageLabel(ed.savingProject);
+        const normalizedTitle =
+          projectTitle.trim() || sanitizeBaseName(currentSource.file.name) || ed.projectTitlePlaceholder;
+        const serializedState = serializeEditorSnapshot(currentSnap, watermarkCloudAssetId);
+
+        let savedProject: CloudProjectDto;
+        if (mode === 'save' && cloudSession.projectId) {
+          savedProject = await updateCloudProject(cloudSession.projectId, {
+            title: normalizedTitle,
+            originalAssetId,
+            watermarkAssetId: watermarkCloudAssetId,
+            editorState: serializedState,
+            expectedRevision: cloudSession.revision,
+          });
+        } else {
+          const idempotencyKey =
+            mode === 'save-as-new'
+              ? generateClientId('proj')
+              : (pendingCreateIdempotencyKeyRef.current ?? generateClientId('proj'));
+          pendingCreateIdempotencyKeyRef.current = idempotencyKey;
+
+          savedProject = await createCloudProject({
+            title: normalizedTitle,
+            originalAssetId,
+            watermarkAssetId: watermarkCloudAssetId,
+            editorState: serializedState,
+            idempotencyKey,
+          });
+          pendingCreateIdempotencyKeyRef.current = null;
+        }
+
+        // Update URL quietly with ?project=<id> so refreshing or bookmarking reopens the project
+        if (typeof window !== 'undefined') {
+          const url = new URL(window.location.href);
+          url.searchParams.set('project', savedProject.id);
+          url.searchParams.delete('asset');
+          window.history.replaceState({}, '', url.toString());
+        }
+
+        setProjectTitle(savedProject.title);
+        setCloudSession({
+          projectId: savedProject.id,
+          revision: savedProject.revision,
+          originalAssetId: savedProject.originalAssetId,
+          savedSnapshot: currentSnap,
+          savedTitle: savedProject.title,
+          savedWatermarkAssetId: savedProject.watermarkAssetId,
+        });
+      } catch (err) {
+        if (err instanceof CloudApiError) {
+          if (err.status === 409 && err.code === 'REVISION_CONFLICT') {
+            const latest = (err.data?.currentProject as CloudProjectDto | undefined) ?? null;
+            setConflictProject(latest);
+            return;
+          }
+          if (err.status === 401) {
+            setShowAuthModal(true);
+            return;
+          }
+          if (err.status === 503) {
+            setShowCloudUnavailableInline(true);
+            return;
+          }
+        }
+        setErrorMessage(err instanceof Error ? err.message : 'Could not save project.');
+      } finally {
+        setIsSavingCloud(false);
+        setSaveStageLabel(null);
+      }
+    },
+    [
+      cloudSession,
+      cloudStatus,
+      ed.projectTitlePlaceholder,
+      ed.savingProject,
+      ed.uploadingAssets,
+      flushPendingGesture,
+      history.present,
+      isSavingCloud,
+      projectTitle,
+    ]
+  );
+
   const handleExport = async () => {
-    if (!source) return;
+    if (!source || multiFramePendingConfirm) return;
     flushPendingGesture();
-    abortRef.current?.abort();
+    exportAbortRef.current?.abort();
     const controller = new AbortController();
-    abortRef.current = controller;
+    exportAbortRef.current = controller;
 
     setIsExporting(true);
     setErrorMessage(null);
@@ -671,7 +1139,7 @@ export function PhotoEditorWorkspace({
       const res = await exportEditorImage(
         source,
         history.present,
-        overlaySource?.canvas ?? null,
+        activeOverlaySource?.canvas ?? null,
         controller.signal
       );
       exportResultRef.current = res;
@@ -737,9 +1205,11 @@ export function PhotoEditorWorkspace({
             aria-hidden="true"
           />
           <span>
-            {sourceToolName
-              ? ed.continuedFromNotice.replace('{tool}', sourceToolName)
-              : w.localOnlyNotice}
+            {cloudSession.projectId
+              ? ed.reopenNotice
+              : sourceToolName
+                ? ed.continuedFromNotice.replace('{tool}', sourceToolName)
+                : w.localOnlyNotice}
           </span>
         </div>
         <div className="flex items-center gap-3">
@@ -787,10 +1257,53 @@ export function PhotoEditorWorkspace({
         }}
       />
 
+      {/* Inline Cloud Unavailable Notice (shown only when user clicks Save Project without credentials) */}
+      {showCloudUnavailableInline && (
+        <CloudUnavailableNotice
+          locale={tool.locale}
+          missingVariables={cloudStatus?.services.missingVariables ?? []}
+          compact
+        />
+      )}
+
+      {/* Optimistic Concurrency Revision Conflict Banner */}
+      {conflictProject && (
+        <div
+          role="alert"
+          data-testid="editor-revision-conflict"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 space-y-3 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="font-semibold">{ed.conflictTitle}</p>
+              <p className="text-xs leading-relaxed">{ed.conflictBody}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void reopenSavedProject(conflictProject.id)}
+              className="inline-flex h-9 items-center rounded-md bg-amber-700 px-3 text-xs font-semibold text-white hover:bg-amber-800"
+            >
+              {ed.conflictReloadLatest}
+            </button>
+            <button
+              type="button"
+              onClick={() => void executeCloudSave('save-as-new')}
+              className="inline-flex h-9 items-center rounded-md border border-amber-400 bg-white px-3 text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-100"
+            >
+              {ed.conflictSaveAsNew}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Error Alert */}
       {errorMessage && (
         <div
           role="alert"
+          data-testid="editor-error"
           className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
         >
           <div className="flex items-start gap-2.5">
@@ -829,7 +1342,7 @@ export function PhotoEditorWorkspace({
         >
           <Upload className="h-10 w-10 text-sky-700 dark:text-sky-400" aria-hidden="true" />
           <h2 className="mt-4 text-lg font-bold text-slate-950 dark:text-white">
-            {isLoadingFile ? w.processing : w.dropTitle}
+            {isLoadingFile ? (loadingCloudLabel || w.processing) : w.dropTitle}
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{w.dropHint}</p>
 
@@ -851,70 +1364,192 @@ export function PhotoEditorWorkspace({
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Session Info + History Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p
-                data-testid="editor-filename"
-                className="truncate text-sm font-semibold text-slate-950 dark:text-white"
-                title={source.file.name}
-              >
-                {source.file.name}
-              </p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums dark:text-slate-400">
-                <span data-testid="editor-source-dimensions">
-                  {ed.sourceLabel}: {source.width} × {source.height} px ·{' '}
-                  {formatBytesDecimal(source.file.size)}
-                </span>
-                <span
-                  data-testid="editor-current-dimensions"
-                  className="font-semibold text-sky-700 dark:text-sky-400"
+          {/* Multi-frame GIF / multi-image HEIC explicit warning + frame selection */}
+          {multiFramePendingConfirm && source.frameCount > 1 && (
+            <div
+              role="alert"
+              data-testid="editor-multiframe-warning"
+              className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 space-y-3 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p className="font-semibold">
+                    {ed.multiFrameWarningTitle.replace('{frames}', String(source.frameCount))}
+                  </p>
+                  <p className="text-xs leading-relaxed">{ed.multiFrameWarningBody}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {source.signature.format === 'heic' && (
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold">
+                    <span>{w.frameSelectLabel}:</span>
+                    <select
+                      value={source.selectedFrameIndex}
+                      onChange={(e) =>
+                        void loadPhotoFile(source.file, {
+                          frameIndex: Number(e.target.value),
+                          keepMultiFrameConfirmed: false,
+                        })
+                      }
+                      className="h-8 rounded-md border border-amber-400 bg-white px-2 text-xs text-slate-900 dark:border-amber-700 dark:bg-slate-900 dark:text-white"
+                    >
+                      {Array.from({ length: source.frameCount }, (_, i) => (
+                        <option key={i} value={i}>
+                          #{i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <button
+                  type="button"
+                  data-testid="editor-multiframe-continue"
+                  onClick={() => setMultiFramePendingConfirm(false)}
+                  className="inline-flex h-9 items-center rounded-md bg-amber-700 px-3.5 text-xs font-semibold text-white hover:bg-amber-800"
                 >
-                  {ed.outputLabel}: {dims.width} × {dims.height} px
-                </span>
+                  {ed.multiFrameContinue.replace('{frame}', String(source.selectedFrameIndex + 1))}
+                </button>
+                <button
+                  type="button"
+                  data-testid="editor-multiframe-replace"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-9 items-center rounded-md border border-amber-400 bg-white px-3.5 text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-100"
+                >
+                  {ed.multiFrameReplace}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Session Info + Project Save Bar + History Actions */}
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p
+                  data-testid="editor-filename"
+                  className="truncate text-sm font-semibold text-slate-950 dark:text-white"
+                  title={source.file.name}
+                >
+                  {source.file.name}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                  <span data-testid="editor-source-dimensions">
+                    {ed.sourceLabel}: {source.width} × {source.height} px ·{' '}
+                    {formatBytesDecimal(source.file.size)}
+                  </span>
+                  <span
+                    data-testid="editor-current-dimensions"
+                    className="font-semibold text-sky-700 dark:text-sky-400"
+                  >
+                    {ed.outputLabel}: {dims.width} × {dims.height} px
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={!canUndo}
+                  data-testid="editor-undo"
+                  aria-label={w.undo}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{w.undo}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRedo}
+                  disabled={!canRedo}
+                  data-testid="editor-redo"
+                  aria-label={w.redo}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{w.redo}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetPhoto}
+                  data-testid="editor-reset"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{ed.resetPhoto}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{w.replaceFile}</span>
+                </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleUndo}
-                disabled={!canUndo}
-                data-testid="editor-undo"
-                aria-label={w.undo}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{w.undo}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleRedo}
-                disabled={!canRedo}
-                data-testid="editor-redo"
-                aria-label={w.redo}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{w.redo}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleResetPhoto}
-                data-testid="editor-reset"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{ed.resetPhoto}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{w.replaceFile}</span>
-              </button>
+            {/* Project Title & Explicit Cloud Save Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+              <div className="flex min-w-[200px] flex-1 items-center gap-2">
+                <label htmlFor="editor-project-title" className="sr-only">
+                  {ed.projectTitleLabel}
+                </label>
+                <input
+                  id="editor-project-title"
+                  type="text"
+                  maxLength={120}
+                  value={projectTitle}
+                  placeholder={ed.projectTitlePlaceholder}
+                  onChange={(e) => setProjectTitle(e.target.value)}
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-950 focus:border-sky-600 focus:bg-white dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                {cloudSession.projectId && (
+                  <span
+                    data-testid="editor-save-status"
+                    className={`shrink-0 text-[11px] font-semibold ${
+                      isDirty
+                        ? 'text-amber-700 dark:text-amber-400'
+                        : 'text-emerald-700 dark:text-emerald-400'
+                    }`}
+                  >
+                    {isDirty
+                      ? ed.unsavedChanges
+                      : ed.savedStatus.replace('{rev}', String(cloudSession.revision))}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isSavingCloud}
+                  onClick={() => void executeCloudSave('save')}
+                  data-testid="editor-save-project"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+                >
+                  {isSavingCloud ? (
+                    <CloudUpload className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+                  ) : (
+                    <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{isSavingCloud ? (saveStageLabel || ed.savingProject) : ed.saveProject}</span>
+                </button>
+
+                {cloudSession.projectId && (
+                  <button
+                    type="button"
+                    disabled={isSavingCloud}
+                    onClick={() => void executeCloudSave('save-as-new')}
+                    data-testid="editor-save-as-new"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <CopyPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{ed.saveAsNewProject}</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -1432,7 +2067,7 @@ export function PhotoEditorWorkspace({
                       </div>
                     </div>
 
-                    {/* Optional Image/Logo Watermark Reuse */}
+                    {/* Optional Image/Logo Watermark (keyed by overlayAssetId so Undo/Redo restores previous logos) */}
                     <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
                       <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                         {w.watermarkImageLabel}
@@ -1446,10 +2081,11 @@ export function PhotoEditorWorkspace({
                           <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{w.watermarkSelectLogo}</span>
                         </button>
-                        {overlaySource && (
+                        {activeOverlaySource && (
                           <button
                             type="button"
                             onClick={handleRemoveOverlayLogo}
+                            data-testid="editor-remove-overlay"
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1457,9 +2093,13 @@ export function PhotoEditorWorkspace({
                           </button>
                         )}
                       </div>
-                      {overlaySource && (
-                        <p className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                          {overlaySource.file.name} ({overlaySource.width} × {overlaySource.height} px)
+                      {activeOverlaySource && (
+                        <p
+                          data-testid="editor-active-overlay-name"
+                          className="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400"
+                        >
+                          {activeOverlaySource.file.name} ({activeOverlaySource.width} ×{' '}
+                          {activeOverlaySource.height} px)
                         </p>
                       )}
                     </div>
@@ -1617,16 +2257,17 @@ export function PhotoEditorWorkspace({
                       {!isExporting ? (
                         <button
                           type="button"
+                          disabled={multiFramePendingConfirm}
                           onClick={() => void handleExport()}
                           data-testid="editor-export-button"
-                          className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-sky-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+                          className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-sky-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
                         >
                           {ed.exportButton}
                         </button>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => abortRef.current?.abort()}
+                          onClick={() => exportAbortRef.current?.abort()}
                           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800"
                         >
                           <XCircle className="h-4 w-4" aria-hidden="true" />
@@ -1665,6 +2306,23 @@ export function PhotoEditorWorkspace({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Inline Guest -> Authenticated Modal (preserves photo & edits in memory) */}
+      {showAuthModal && (
+        <InlineEditorAuthModal
+          locale={tool.locale}
+          onClose={() => setShowAuthModal(false)}
+          onAuthenticated={() => {
+            setShowAuthModal(false);
+            void fetchCloudStatus().then((res) => {
+              setCloudStatus(res);
+              if (res.authenticated) {
+                void executeCloudSave('save');
+              }
+            });
+          }}
+        />
       )}
     </div>
   );

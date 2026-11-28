@@ -381,3 +381,339 @@ test('photo editor cumulative state chains crop, rotate, resize, and history cle
   assert.equal(buildEditedFilename('photo-edited.png', 'image/jpeg'), 'photo-edited.jpg');
 });
 
+test('Bug D: HEIC guard rejects >48 MP before ImageData allocation and always frees every native handle', async () => {
+  const { decodeHeicWithHandles, HeicGuardError } = await import('./image/heicGuard');
+
+  // 1) Oversized HEIC (8000 x 7000 = 56 MP > 48 MP) must fail BEFORE allocateImageData and free all handles
+  let allocatedCount = 0;
+  let freedHandles = 0;
+  const oversizedHandles = [
+    {
+      get_width: () => 8000,
+      get_height: () => 7000,
+      display: () => {
+        throw new Error('display must not be called for oversized HEIC');
+      },
+      free: () => {
+        freedHandles += 1;
+      },
+    },
+    {
+      get_width: () => 400,
+      get_height: () => 300,
+      display: () => {},
+      free: () => {
+        freedHandles += 1;
+      },
+    },
+  ];
+
+  await assert.rejects(
+    () =>
+      decodeHeicWithHandles(oversizedHandles, {
+        allocateImageData: () => {
+          allocatedCount += 1;
+          return { width: 8000, height: 7000 };
+        },
+      }),
+    (err: unknown) => err instanceof HeicGuardError && err.code === 'PIXEL_LIMIT'
+  );
+  assert.equal(allocatedCount, 0, 'allocateImageData must not run when exceeding 48 MP');
+  assert.equal(freedHandles, 2, 'every native HEIF handle must be freed on rejection');
+
+  // 2) Display failure still frees every handle
+  let freedOnError = 0;
+  await assert.rejects(
+    () =>
+      decodeHeicWithHandles<{ width: number; height: number }>(
+        [
+          {
+            get_width: () => 640,
+            get_height: () => 480,
+            display: (_img, cb) => cb(null),
+            free: () => {
+              freedOnError += 1;
+            },
+          },
+        ],
+        {
+          allocateImageData: (w, h) => ({ width: w, height: h }),
+        }
+      ),
+    (err: unknown) => err instanceof HeicGuardError && err.code === 'CORRUPT'
+  );
+  assert.equal(freedOnError, 1);
+
+  // 3) Pre-aborted signal frees handles without allocation
+  const controller = new AbortController();
+  controller.abort();
+  let freedOnAbort = 0;
+  let allocatedOnAbort = 0;
+  await assert.rejects(
+    () =>
+      decodeHeicWithHandles<{ width: number; height: number }>(
+        [
+          {
+            get_width: () => 320,
+            get_height: () => 240,
+            display: (_img, cb) => cb({ width: 320, height: 240 }),
+            free: () => {
+              freedOnAbort += 1;
+            },
+          },
+        ],
+        {
+          signal: controller.signal,
+          allocateImageData: (w, h) => {
+            allocatedOnAbort += 1;
+            return { width: w, height: h };
+          },
+        }
+      ),
+    (err: unknown) => err instanceof HeicGuardError && err.code === 'CANCELLED'
+  );
+  assert.equal(allocatedOnAbort, 0);
+  assert.equal(freedOnAbort, 1);
+
+  // 4) Valid multi-frame HEIC decodes requested frame and frees all handles
+  let freedOnSuccess = 0;
+  const decoded = await decodeHeicWithHandles<{ width: number; height: number }>(
+    [
+      {
+        get_width: () => 100,
+        get_height: () => 80,
+        display: (img, cb) => cb(img),
+        free: () => {
+          freedOnSuccess += 1;
+        },
+      },
+      {
+        get_width: () => 200,
+        get_height: () => 150,
+        display: (img, cb) => cb(img),
+        free: () => {
+          freedOnSuccess += 1;
+        },
+      },
+    ],
+    {
+      requestedFrameIndex: 1,
+      allocateImageData: (w, h) => ({ width: w, height: h }),
+    }
+  );
+  assert.equal(decoded.width, 200);
+  assert.equal(decoded.height, 150);
+  assert.equal(decoded.frameCount, 2);
+  assert.equal(decoded.frameIndex, 1);
+  assert.equal(freedOnSuccess, 2);
+});
+
+test('Bug A: Watermark overlay retention keeps Logo A & Logo B alive across Undo/Redo until unreachable', async () => {
+  const {
+    collectReferencedOverlayIds,
+    commitEditorHistory,
+    createEditorHistory,
+    createInitialEditorSnapshot,
+    findUnreferencedOverlayIds,
+    redoEditorHistory,
+    undoEditorHistory,
+  } = await import('./image/editorState');
+
+  const initial = createInitialEditorSnapshot(800, 600, false, 'image/png');
+  let hist = createEditorHistory(initial);
+
+  // Add Logo A
+  hist = commitEditorHistory(hist, {
+    ...hist.present,
+    watermark: { ...hist.present.watermark, hasImageOverlay: true, overlayAssetId: 'logo-a' },
+  });
+  // Replace with Logo B
+  hist = commitEditorHistory(hist, {
+    ...hist.present,
+    watermark: { ...hist.present.watermark, hasImageOverlay: true, overlayAssetId: 'logo-b' },
+  });
+
+  // Both Logo A (in past) and Logo B (in present) must remain referenced
+  const refAfterB = collectReferencedOverlayIds(hist);
+  assert.equal(refAfterB.has('logo-a'), true);
+  assert.equal(refAfterB.has('logo-b'), true);
+  assert.deepEqual(findUnreferencedOverlayIds(['logo-a', 'logo-b'], hist), []);
+
+  // Undo back to Logo A -> Logo B is still in future, so neither is evicted
+  hist = undoEditorHistory(hist);
+  assert.equal(hist.present.watermark.overlayAssetId, 'logo-a');
+  assert.deepEqual(findUnreferencedOverlayIds(['logo-a', 'logo-b'], hist), []);
+
+  // Redo back to Logo B -> Logo B is active again
+  hist = redoEditorHistory(hist);
+  assert.equal(hist.present.watermark.overlayAssetId, 'logo-b');
+
+  // Undo back to Logo A, then branch with Logo C -> Logo B drops from future and becomes eligible for GC
+  hist = undoEditorHistory(hist);
+  hist = commitEditorHistory(hist, {
+    ...hist.present,
+    watermark: { ...hist.present.watermark, hasImageOverlay: true, overlayAssetId: 'logo-c' },
+  });
+  assert.deepEqual(findUnreferencedOverlayIds(['logo-a', 'logo-b', 'logo-c'], hist), ['logo-b']);
+});
+
+test('Bug B: Generation guard aborts prior in-flight loads and rejects stale completions', async () => {
+  const { createGenerationGuard } = await import('./image/editorState');
+  const guard = createGenerationGuard();
+
+  const first = guard.begin();
+  assert.equal(first.signal.aborted, false);
+  assert.equal(guard.isCurrent(first.generation), true);
+
+  const second = guard.begin();
+  assert.equal(first.signal.aborted, true, 'starting a newer load must abort prior signal');
+  assert.equal(guard.isCurrent(first.generation), false);
+  assert.equal(second.signal.aborted, false);
+  assert.equal(guard.isCurrent(second.generation), true);
+
+  guard.invalidate();
+  assert.equal(second.signal.aborted, true);
+  assert.equal(guard.isCurrent(second.generation), false);
+});
+
+test('Cloud persistence serialization, upload validation, revision conflict, and asset dependency rules', async () => {
+  const {
+    applyCropStep,
+    applyRotateStep,
+    createInitialEditorSnapshot,
+    deserializePersistedEditorState,
+    EDITOR_STATE_SCHEMA_VERSION,
+    serializeEditorSnapshot,
+    updateResizeDimensions,
+  } = await import('./image/editorState');
+  const {
+    evaluateAssetDeletionDependencies,
+    evaluateRevisionConflict,
+    normalizeProjectEditorState,
+    sanitizeStoredFilename,
+    validateCloudUploadConstraints,
+  } = await import('./cloud/validation');
+
+  // 1) Non-destructive snapshot serialization round-trip
+  let snap = createInitialEditorSnapshot(1600, 1200, false, 'image/webp');
+  snap = applyCropStep(snap, 1600, 1200, { x: 100, y: 100, width: 1000, height: 800 });
+  snap = applyRotateStep(snap, 1600, 1200, 90);
+  snap = updateResizeDimensions(snap, 1600, 1200, 'width', 600);
+  snap = {
+    ...snap,
+    watermark: {
+      ...snap.watermark,
+      text: 'ZunifyImage',
+      hasImageOverlay: true,
+      overlayAssetId: '11111111-1111-4111-8111-111111111111',
+    },
+  };
+
+  const persisted = serializeEditorSnapshot(snap);
+  assert.equal(persisted.schemaVersion, EDITOR_STATE_SCHEMA_VERSION);
+  assert.equal(persisted.geometrySteps.length, 2);
+  const restored = deserializePersistedEditorState(persisted);
+  assert.deepEqual(restored, snap);
+
+  const strippedWatermark = normalizeProjectEditorState(persisted, null);
+  assert.equal(strippedWatermark.watermark.hasImageOverlay, false);
+  assert.equal(strippedWatermark.watermark.overlayAssetId, null);
+
+  // 2) Upload validation rules
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'png',
+      byteSize: 1024 * 500,
+      purpose: 'original',
+      width: 1200,
+      height: 800,
+    }).allowed,
+    true
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'svg',
+      byteSize: 1024,
+      purpose: 'original',
+    }).code,
+    'UNSUPPORTED_FORMAT'
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'jpeg',
+      byteSize: 0,
+      purpose: 'original',
+    }).code,
+    'ZERO_BYTE'
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'jpeg',
+      byteSize: 30 * 1024 * 1024,
+      purpose: 'original',
+    }).code,
+    'FILE_TOO_LARGE'
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'heic',
+      byteSize: 4 * 1024 * 1024,
+      purpose: 'original',
+      width: 10000,
+      height: 6000,
+    }).code,
+    'PIXEL_LIMIT'
+  );
+
+  // 3) Optimistic concurrency check
+  assert.deepEqual(evaluateRevisionConflict({ currentRevision: 3, expectedRevision: 3 }), {
+    ok: true,
+    nextRevision: 4,
+  });
+  assert.deepEqual(evaluateRevisionConflict({ currentRevision: 4, expectedRevision: 3 }), {
+    ok: false,
+    code: 'REVISION_CONFLICT',
+  });
+
+  // 4) Asset deletion dependency check
+  const projects = [
+    {
+      id: 'p1',
+      title: 'Hero Banner',
+      originalAssetId: 'a-orig',
+      watermarkAssetId: 'a-logo',
+    },
+    {
+      id: 'p2',
+      title: 'Self Ref',
+      originalAssetId: 'a-both',
+      watermarkAssetId: 'a-both',
+    },
+  ];
+  const unused = evaluateAssetDeletionDependencies('a-free', projects);
+  assert.equal(unused.canDeleteDirectly, true);
+  assert.equal(unused.blockingProjects.length, 0);
+
+  const origBlocked = evaluateAssetDeletionDependencies('a-orig', projects);
+  assert.equal(origBlocked.canDeleteDirectly, false);
+  assert.deepEqual(origBlocked.blockingProjects, [
+    { id: 'p1', title: 'Hero Banner', role: 'original' },
+  ]);
+
+  const logoBlocked = evaluateAssetDeletionDependencies('a-logo', projects);
+  assert.equal(logoBlocked.canDeleteDirectly, false);
+  assert.deepEqual(logoBlocked.blockingProjects, [
+    { id: 'p1', title: 'Hero Banner', role: 'watermark' },
+  ]);
+
+  const bothBlocked = evaluateAssetDeletionDependencies('a-both', projects);
+  assert.equal(bothBlocked.canDeleteDirectly, false);
+  assert.deepEqual(bothBlocked.blockingProjects, [
+    { id: 'p2', title: 'Self Ref', role: 'both' },
+  ]);
+
+  // 5) Stored filename sanitization
+  assert.equal(sanitizeStoredFilename('foo/bar\\baz\r\n.png'), 'foo-bar-baz-.png');
+});
+
+

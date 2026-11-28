@@ -1,13 +1,9 @@
 'use client';
 
 import UPNG from 'upng-js';
+import { decodeHeicWithHandles, type HeifHandleLike } from './heicGuard';
 
-interface LibheifImageHandle {
-  get_width(): number;
-  get_height(): number;
-  display(imageData: ImageData, callback: (displayData: ImageData | null) => void): void;
-  free?: () => void;
-}
+type LibheifImageHandle = HeifHandleLike<ImageData>;
 
 interface LibheifModule {
   HeifDecoder: new () => {
@@ -82,51 +78,46 @@ export interface HeicDecodeResult {
 
 export async function decodeHeicLocally(
   bytes: Uint8Array,
-  requestedFrameIndex = 0
+  requestedFrameIndex = 0,
+  signal?: AbortSignal
 ): Promise<HeicDecodeResult> {
+  const libheif = await getLibheif();
+  if (signal?.aborted) {
+    return decodeHeicWithHandles(null, {
+      requestedFrameIndex,
+      signal,
+      allocateImageData: (w, h) => new ImageData(w, h),
+    });
+  }
+  const decoder = new libheif.HeifDecoder();
+  const handles = decoder.decode(bytes);
+  return decodeHeicWithHandles(handles, {
+    requestedFrameIndex,
+    signal,
+    allocateImageData: (w, h) => new ImageData(w, h),
+  });
+}
+
+/**
+ * Inspects HEIC frame count without allocating pixel buffers and always frees handles.
+ */
+export async function inspectHeicFrameCountLocally(bytes: Uint8Array): Promise<number> {
   const libheif = await getLibheif();
   const decoder = new libheif.HeifDecoder();
   const handles = decoder.decode(bytes);
-  if (!handles || handles.length === 0) {
-    throw new Error('No decodable HEIC image frames were found in this file.');
-  }
-
-  const safeIndex = Math.max(0, Math.min(handles.length - 1, requestedFrameIndex));
-  const target = handles[safeIndex];
-  const width = target.get_width();
-  const height = target.get_height();
-
-  if (width <= 0 || height <= 0) {
-    throw new Error('Decoded HEIC image reported invalid dimensions.');
-  }
-
-  const imageData = new ImageData(width, height);
-  const rendered = await new Promise<ImageData>((resolve, reject) => {
-    target.display(imageData, (displayData) => {
-      if (!displayData) {
-        reject(new Error('libheif could not render HEIC pixel data.'));
-        return;
+  try {
+    return handles ? handles.length : 0;
+  } finally {
+    if (handles) {
+      for (const h of handles) {
+        try {
+          h?.free?.();
+        } catch {
+          // ignore native cleanup errors
+        }
       }
-      resolve(displayData);
-    });
-  });
-
-  // Free native WASM handles
-  for (const h of handles) {
-    try {
-      h.free?.();
-    } catch {
-      // ignore cleanup error
     }
   }
-
-  return {
-    imageData: rendered,
-    width,
-    height,
-    frameCount: handles.length,
-    frameIndex: safeIndex,
-  };
 }
 
 async function importLocalEsm<T>(path: string): Promise<T> {

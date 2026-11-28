@@ -1,9 +1,12 @@
+import { z } from 'zod';
 import { clampCropRect, type Rect, type WatermarkAnchor } from './geometry';
 import { extensionForOutputFormat, sanitizeBaseName } from './signatures';
 
 export type EditorTab = 'crop' | 'rotate' | 'resize' | 'watermark' | 'export';
 
 export type EditorExportFormat = 'image/jpeg' | 'image/png' | 'image/webp';
+
+export const EDITOR_STATE_SCHEMA_VERSION = 1;
 
 export type EditorGeometryStep =
   | { type: 'crop'; rect: Rect }
@@ -25,6 +28,8 @@ export interface EditorSnapshot {
     margin: number; // px relative to output short edge
     anchor: WatermarkAnchor;
     hasImageOverlay: boolean;
+    /** Stable identifier for the watermark image in the editor overlay registry (local or cloud asset ID). */
+    overlayAssetId: string | null;
   };
   exportSettings: {
     format: EditorExportFormat;
@@ -42,6 +47,114 @@ export interface EditorHistoryState {
 export const EDITOR_MIN_DIM = 16;
 export const EDITOR_MAX_DIM = 8000;
 const MAX_HISTORY_ENTRIES = 40;
+
+const watermarkAnchorSchema = z.enum([
+  'top-left',
+  'top-center',
+  'top-right',
+  'middle-left',
+  'center',
+  'middle-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+]);
+
+const hexColorSchema = z
+  .string()
+  .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Expected hex color')
+  .default('#ffffff');
+
+const rectSchema = z.object({
+  x: z.number().int().min(0).max(EDITOR_MAX_DIM * 2),
+  y: z.number().int().min(0).max(EDITOR_MAX_DIM * 2),
+  width: z.number().int().min(1).max(EDITOR_MAX_DIM * 2),
+  height: z.number().int().min(1).max(EDITOR_MAX_DIM * 2),
+});
+
+const geometryStepSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('crop'),
+    rect: rectSchema,
+  }),
+  z.object({
+    type: z.literal('rotate'),
+    delta: z.union([z.literal(90), z.literal(-90)]),
+  }),
+]);
+
+export const editorSnapshotSchema = z.object({
+  geometrySteps: z.array(geometryStepSchema).max(100),
+  resize: z.object({
+    enabled: z.boolean(),
+    width: z.number().int().min(EDITOR_MIN_DIM).max(EDITOR_MAX_DIM),
+    height: z.number().int().min(EDITOR_MIN_DIM).max(EDITOR_MAX_DIM),
+    lockAspect: z.boolean(),
+  }),
+  watermark: z.object({
+    text: z.string().max(160),
+    color: hexColorSchema,
+    opacity: z.number().int().min(5).max(100),
+    scale: z.number().int().min(5).max(60),
+    margin: z.number().int().min(0).max(400),
+    anchor: watermarkAnchorSchema,
+    hasImageOverlay: z.boolean(),
+    overlayAssetId: z.string().max(128).nullable().optional().default(null),
+  }),
+  exportSettings: z.object({
+    format: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+    quality: z.number().int().min(10).max(100),
+    backgroundColor: hexColorSchema,
+  }),
+});
+
+export const persistedEditorStateSchema = editorSnapshotSchema.extend({
+  schemaVersion: z.number().int().min(1).max(10).default(EDITOR_STATE_SCHEMA_VERSION),
+});
+
+export type ValidatedPersistedEditorState = z.infer<typeof persistedEditorStateSchema>;
+
+export function serializeEditorSnapshot(
+  snapshot: EditorSnapshot,
+  persistedOverlayAssetId: string | null = snapshot.watermark.overlayAssetId
+): ValidatedPersistedEditorState {
+  const normalized: ValidatedPersistedEditorState = {
+    schemaVersion: EDITOR_STATE_SCHEMA_VERSION,
+    geometrySteps: snapshot.geometrySteps.map((step) =>
+      step.type === 'crop'
+        ? { type: 'crop', rect: { ...step.rect } }
+        : { type: 'rotate', delta: step.delta }
+    ),
+    resize: { ...snapshot.resize },
+    watermark: {
+      ...snapshot.watermark,
+      hasImageOverlay: Boolean(snapshot.watermark.hasImageOverlay && persistedOverlayAssetId),
+      overlayAssetId: snapshot.watermark.hasImageOverlay ? persistedOverlayAssetId : null,
+    },
+    exportSettings: { ...snapshot.exportSettings },
+  };
+  return persistedEditorStateSchema.parse(normalized);
+}
+
+export function deserializePersistedEditorState(
+  raw: unknown,
+  fallbackOverlayAssetId: string | null = null
+): EditorSnapshot {
+  const parsed = persistedEditorStateSchema.parse(raw);
+  const resolvedOverlayId = parsed.watermark.hasImageOverlay
+    ? parsed.watermark.overlayAssetId ?? fallbackOverlayAssetId
+    : null;
+  return {
+    geometrySteps: parsed.geometrySteps,
+    resize: parsed.resize,
+    watermark: {
+      ...parsed.watermark,
+      hasImageOverlay: Boolean(parsed.watermark.hasImageOverlay && resolvedOverlayId),
+      overlayAssetId: resolvedOverlayId,
+    },
+    exportSettings: parsed.exportSettings,
+  };
+}
 
 export function clampEditorDimension(value: number): number {
   if (!Number.isFinite(value)) return EDITOR_MIN_DIM;
@@ -75,6 +188,7 @@ export function createInitialEditorSnapshot(
       margin: 24,
       anchor: 'bottom-right',
       hasImageOverlay: false,
+      overlayAssetId: null,
     },
     exportSettings: {
       format,
@@ -246,7 +360,7 @@ export function createEditorHistory(initial: EditorSnapshot): EditorHistoryState
   };
 }
 
-function snapshotsEqual(a: EditorSnapshot, b: EditorSnapshot): boolean {
+export function snapshotsEqual(a: EditorSnapshot, b: EditorSnapshot): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -312,5 +426,78 @@ export function redoEditorHistory(history: EditorHistoryState): EditorHistorySta
     past: [...history.past, history.present].slice(-MAX_HISTORY_ENTRIES),
     present: next,
     future: history.future.slice(1),
+  };
+}
+
+/**
+ * Returns the set of all watermark overlay asset IDs still referenced anywhere
+ * in `past`, `present`, or `future` history entries so Undo/Redo never loses a logo.
+ */
+export function collectReferencedOverlayIds(history: EditorHistoryState): Set<string> {
+  const referenced = new Set<string>();
+  const allSnapshots = [...history.past, history.present, ...history.future];
+  for (const snap of allSnapshots) {
+    if (snap.watermark.hasImageOverlay && snap.watermark.overlayAssetId) {
+      referenced.add(snap.watermark.overlayAssetId);
+    }
+  }
+  return referenced;
+}
+
+/**
+ * Identifies overlay registry keys that are no longer referenced by any undo/redo
+ * entry and can be safely released from memory.
+ */
+export function findUnreferencedOverlayIds(
+  registeredIds: Iterable<string>,
+  history: EditorHistoryState
+): string[] {
+  const referenced = collectReferencedOverlayIds(history);
+  const unreferenced: string[] = [];
+  for (const id of registeredIds) {
+    if (!referenced.has(id)) {
+      unreferenced.push(id);
+    }
+  }
+  return unreferenced;
+}
+
+export interface GenerationGuard {
+  /** Starts a new load generation, aborting any previous in-flight AbortController. */
+  begin(): { generation: number; signal: AbortSignal };
+  /** Returns true only if `generation` is still the active generation. */
+  isCurrent(generation: number): boolean;
+  /** Cancels any active generation (e.g., on unmount or clear). */
+  invalidate(): void;
+  /** Current monotonic generation counter. */
+  current(): number;
+}
+
+/**
+ * Monotonic generation + AbortController guard preventing rapid file replacement
+ * or out-of-order async decode completions from overwriting newer workspace state.
+ */
+export function createGenerationGuard(): GenerationGuard {
+  let gen = 0;
+  let activeController: AbortController | null = null;
+
+  return {
+    begin() {
+      activeController?.abort();
+      activeController = new AbortController();
+      gen += 1;
+      return { generation: gen, signal: activeController.signal };
+    },
+    isCurrent(generation: number) {
+      return generation === gen;
+    },
+    invalidate() {
+      activeController?.abort();
+      activeController = null;
+      gen += 1;
+    },
+    current() {
+      return gen;
+    },
   };
 }

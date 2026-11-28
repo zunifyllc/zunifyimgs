@@ -20,6 +20,11 @@ export interface Dictionary {
     switchLanguage: string;
     openMenu: string;
     closeMenu: string;
+    signIn: string;
+    createAccount: string;
+    myProjects: string;
+    myImages: string;
+    signOut: string;
   };
   home: {
     title: string;
@@ -188,6 +193,11 @@ export interface Dictionary {
     batchStatusError: string;
     batchStatusCancelled: string;
     batchSummary: string;
+    batchMultiFrameTitle: string;
+    batchMultiFrameBody: string;
+    batchMultiFrameContinue: string;
+    batchMultiFrameSkip: string;
+    batchMultiFrameRemove: string;
     instructionsHeading: string;
     exampleHeading: string;
     limitationsHeading: string;
@@ -244,6 +254,27 @@ export interface Dictionary {
       downloadEdited: string;
       pngTransparencyPreserved: string;
       jpgTransparencyFillNotice: string;
+      multiFrameWarningTitle: string;
+      multiFrameWarningBody: string;
+      multiFrameContinue: string;
+      multiFrameReplace: string;
+      projectTitleLabel: string;
+      projectTitlePlaceholder: string;
+      saveProject: string;
+      savingProject: string;
+      saveAsNewProject: string;
+      savedStatus: string;
+      unsavedChanges: string;
+      uploadingAssets: string;
+      loadingProject: string;
+      reopenNotice: string;
+      conflictTitle: string;
+      conflictBody: string;
+      conflictReloadLatest: string;
+      conflictSaveAsNew: string;
+      guestSaveTitle: string;
+      guestSaveBody: string;
+      cloudUnavailableInline: string;
     };
   };
   guides: {
@@ -292,6 +323,71 @@ export interface Dictionary {
     companyHeading: string;
     privacyNote: string;
   };
+  account: {
+    signInTitle: string;
+    signInSubtitle: string;
+    signUpTitle: string;
+    signUpSubtitle: string;
+    forgotTitle: string;
+    forgotSubtitle: string;
+    emailLabel: string;
+    passwordLabel: string;
+    nameLabel: string;
+    newPasswordLabel: string;
+    resetTokenLabel: string;
+    signInButton: string;
+    signingInButton: string;
+    signUpButton: string;
+    signingUpButton: string;
+    sendResetButton: string;
+    confirmResetButton: string;
+    forgotPasswordLink: string;
+    noAccountPrompt: string;
+    haveAccountPrompt: string;
+    backToSignIn: string;
+    resetSentMessage: string;
+    resetSuccessMessage: string;
+    signedOutNotice: string;
+    unavailableTitle: string;
+    unavailableBody: string;
+    unavailableGuestHint: string;
+    missingEnvLabel: string;
+    projectsTitle: string;
+    projectsSubtitle: string;
+    projectsEmptyTitle: string;
+    projectsEmptyBody: string;
+    newProjectCta: string;
+    openInEditor: string;
+    renameAction: string;
+    saveRename: string;
+    cancelAction: string;
+    deleteAction: string;
+    deleteProjectConfirmTitle: string;
+    deleteProjectConfirmBody: string;
+    deleteProjectConfirmButton: string;
+    updatedLabel: string;
+    revisionLabel: string;
+    imagesTitle: string;
+    imagesSubtitle: string;
+    imagesUploadCta: string;
+    imagesUploading: string;
+    imagesSupportedHint: string;
+    imagesEmptyTitle: string;
+    imagesEmptyBody: string;
+    usedByProjectsLabel: string;
+    deleteImageConfirmTitle: string;
+    deleteImageConfirmBody: string;
+    deleteImageInUseTitle: string;
+    deleteImageInUseBody: string;
+    deleteImageAndProjectsButton: string;
+    signInRequiredTitle: string;
+    signInRequiredBody: string;
+    retryButton: string;
+    loadingLabel: string;
+    modalSignInTab: string;
+    modalSignUpTab: string;
+    modalKeepEditsNote: string;
+  };
 }
 
 export const dictionaries: Record<Locale, Dictionary> = {
@@ -314,16 +410,21 @@ export const dictionaries: Record<Locale, Dictionary> = {
       switchLanguage: 'Switch language to Español',
       openMenu: 'Open navigation menu',
       closeMenu: 'Close navigation menu',
+      signIn: 'Sign in',
+      createAccount: 'Create account',
+      myProjects: 'My Projects',
+      myImages: 'My Images',
+      signOut: 'Sign out',
     },
     home: {
-      title: 'ZunifyImage — All-in-One Image Tools (Private, On-Device)',
+      title: 'ZunifyImage — All-in-One Image Tools (Local Editing & Optional Private Projects)',
       metaDescription:
-        'Convert, compress, resize, crop, and edit JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP, and SVG images directly in your browser. Your photos never leave your device.',
-      headline: 'Convert, compress, resize, and edit images without uploading your photos',
+        'Convert, compress, resize, crop, and edit JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP, and SVG images directly in your browser. Optional accounts let you save editable projects privately.',
+      headline: 'Convert, compress, resize, and edit images locally—or save projects to your account',
       subheadline:
-        'Every conversion, resize, crop, watermark, and metadata cleanup runs locally inside your browser. No account, no server upload, and no cloud storage.',
+        'Guest editing runs 100% locally in your browser with zero uploads. Create a free account anytime to store original images privately and reopen editable Photo Editor projects later.',
       privacySummary:
-        'Photos stay in your browser memory during the session and are never transmitted to ZunifyImage or third-party servers.',
+        'Guest tools never upload your photos. Files are stored in private cloud storage only when you sign in and click Upload or Save Project.',
       acceptedFormatsLabel: 'Accepted formats',
       acceptedFormatsValue: 'JPEG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, and sanitized SVG',
       primaryCta: 'Convert an Image',
@@ -379,11 +480,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'Clear walkthroughs with concrete examples and direct links to configured tools.',
       viewAllGuides: 'Browse all guides',
       viewAllTools: 'Open full tools directory',
-      privacyGuaranteeTitle: 'Built for local image privacy',
+      privacyGuaranteeTitle: 'Local by default, private when saved',
       privacyGuaranteePoints: [
-        'No file upload endpoint, account login, database, or cloud storage.',
-        'Image bytes, filenames, thumbnails, and EXIF/GPS tags stay strictly inside your tab session.',
-        'Dedicated tool documents block third-party ad scripts and frames by design and HTTP headers.',
+        'Guest tools and local exports never upload your files or require an account.',
+        'When you sign in and click Upload or Save Project, your original images and edits stay in private account storage.',
+        'Dedicated tool, editor, project, and account documents block third-party ad scripts and trackers.',
       ],
     },
     directory: {
@@ -425,7 +526,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
     },
     workspace: {
-      localOnlyNotice: 'Processed locally on your device. No photo leaves your browser.',
+      localOnlyNotice: 'Guest editing runs locally on your device. Nothing uploads unless you choose Save Project.',
       cleanDocumentNotice: 'Isolated workspace document · No ad or tracking scripts',
       testedLimitsLabel: 'Tested local limits: up to 50 MB per file · up to 48 megapixels (8000 × 6000 px)',
       dropTitle: 'Select or drop an image',
@@ -554,6 +655,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       batchStatusError: 'Failed',
       batchStatusCancelled: 'Cancelled',
       batchSummary: '{done} succeeded · {failed} failed · {pending} remaining',
+      batchMultiFrameTitle: 'Multi-frame or animated files detected ({count})',
+      batchMultiFrameBody:
+        'Batch export converts each file to a single still image (frame 1). Animated GIF motion or extra HEIC frames will be flattened if you continue.',
+      batchMultiFrameContinue: 'Continue (flatten frame 1)',
+      batchMultiFrameSkip: 'Skip multi-frame files & process rest',
+      batchMultiFrameRemove: 'Remove multi-frame files',
       instructionsHeading: 'How to use this tool',
       exampleHeading: 'Practical example',
       limitationsHeading: 'Format behavior & limitations',
@@ -614,6 +721,31 @@ export const dictionaries: Record<Locale, Dictionary> = {
         pngTransparencyPreserved: 'PNG export preserves original transparency.',
         jpgTransparencyFillNotice:
           'Transparency detected. JPG does not support transparency, so choose a background color below.',
+        multiFrameWarningTitle: 'Multi-frame image detected ({frames} frames)',
+        multiFrameWarningBody:
+          'This file contains multiple frames. Editing and exporting creates a single still image and discards animation or extra frames. Choose a frame below or replace the file.',
+        multiFrameContinue: 'Continue with frame #{frame}',
+        multiFrameReplace: 'Cancel / choose another file',
+        projectTitleLabel: 'Project title',
+        projectTitlePlaceholder: 'Untitled project',
+        saveProject: 'Save Project',
+        savingProject: 'Saving...',
+        saveAsNewProject: 'Save as new',
+        savedStatus: 'Saved (rev {rev})',
+        unsavedChanges: 'Unsaved changes',
+        uploadingAssets: 'Uploading original image privately...',
+        loadingProject: 'Loading saved project...',
+        reopenNotice: 'Editing saved project · Changes stay local until you click Save Project.',
+        conflictTitle: 'Newer version saved in another tab',
+        conflictBody:
+          'This project was updated elsewhere while you were editing. Reload the latest saved version or save your current edits as a new project.',
+        conflictReloadLatest: 'Reload latest version',
+        conflictSaveAsNew: 'Save my edits as new project',
+        guestSaveTitle: 'Sign in to save this project',
+        guestSaveBody:
+          'Your current photo and edits stay right here in memory while you sign in or create an account.',
+        cloudUnavailableInline:
+          'Cloud project saving is unavailable until Neon and Uploadthing credentials are configured. Local editing and downloading still work normally.',
       },
     },
     guides: {
@@ -668,7 +800,76 @@ export const dictionaries: Record<Locale, Dictionary> = {
       guidesHeading: 'Guides',
       companyHeading: 'ZunifyImage',
       privacyNote:
-        'All image tools run locally in your browser. Photos are never uploaded to Zunify LLC servers.',
+        'Guest image tools run locally in your browser. Files are only stored privately when you sign in and click Upload or Save Project.',
+    },
+    account: {
+      signInTitle: 'Sign in to ZunifyImage',
+      signInSubtitle: 'Access your private image library and reopen editable Photo Editor projects.',
+      signUpTitle: 'Create a ZunifyImage account',
+      signUpSubtitle: 'Store original images privately and pick up Photo Editor projects anytime.',
+      forgotTitle: 'Reset your password',
+      forgotSubtitle: 'Request a password reset email or apply a reset token below.',
+      emailLabel: 'Email address',
+      passwordLabel: 'Password',
+      nameLabel: 'Display name (optional)',
+      newPasswordLabel: 'New password (min 8 characters)',
+      resetTokenLabel: 'Reset token',
+      signInButton: 'Sign in',
+      signingInButton: 'Signing in...',
+      signUpButton: 'Create account',
+      signingUpButton: 'Creating account...',
+      sendResetButton: 'Send reset email',
+      confirmResetButton: 'Update password',
+      forgotPasswordLink: 'Forgot password?',
+      noAccountPrompt: 'Need an account?',
+      haveAccountPrompt: 'Already have an account?',
+      backToSignIn: 'Back to sign in',
+      resetSentMessage: 'If an account matches that email, a password reset link has been sent.',
+      resetSuccessMessage: 'Password updated. You can now sign in with your new password.',
+      signedOutNotice: 'You have been signed out.',
+      unavailableTitle: 'Cloud accounts & storage are not configured yet',
+      unavailableBody:
+        'This deployment does not have Neon PostgreSQL, Neon Auth, or Uploadthing credentials configured yet. No account or cloud data can be saved until the site owner adds the required environment variables.',
+      unavailableGuestHint:
+        'All 58 local browser tools and the Photo Editor continue working offline on your device right now.',
+      missingEnvLabel: 'Missing server variables',
+      projectsTitle: 'My Projects',
+      projectsSubtitle: 'Reopen editable Photo Editor projects with their original image and cumulative edit steps.',
+      projectsEmptyTitle: 'No saved projects yet',
+      projectsEmptyBody: 'Open a photo in the Photo Editor, make edits, and click Save Project to store it here.',
+      newProjectCta: 'Open Photo Editor',
+      openInEditor: 'Open in editor',
+      renameAction: 'Rename',
+      saveRename: 'Save title',
+      cancelAction: 'Cancel',
+      deleteAction: 'Delete',
+      deleteProjectConfirmTitle: 'Delete saved project?',
+      deleteProjectConfirmBody:
+        'This removes the saved project and its edit steps. Your original image remains safely in My Images unless you delete it there.',
+      deleteProjectConfirmButton: 'Delete project',
+      updatedLabel: 'Updated',
+      revisionLabel: 'Rev',
+      imagesTitle: 'My Images',
+      imagesSubtitle: 'Private original images and watermark logos stored in your account.',
+      imagesUploadCta: 'Upload image',
+      imagesUploading: 'Uploading privately...',
+      imagesSupportedHint: 'Supported private cloud formats: JPEG, PNG, WebP, GIF, BMP, AVIF, HEIC (up to 25 MB, 48 MP).',
+      imagesEmptyTitle: 'No uploaded images yet',
+      imagesEmptyBody: 'Upload an original photo here or click Save Project inside the Photo Editor.',
+      usedByProjectsLabel: 'Used in {count} project(s)',
+      deleteImageConfirmTitle: 'Delete image permanently?',
+      deleteImageConfirmBody: 'This permanently deletes the image from your private cloud storage.',
+      deleteImageInUseTitle: 'Image is used by saved projects',
+      deleteImageInUseBody:
+        'Deleting this image requires also deleting the saved project(s) listed below so no project is left broken.',
+      deleteImageAndProjectsButton: 'Delete referencing project(s) & image',
+      signInRequiredTitle: 'Sign in to view your private library',
+      signInRequiredBody: 'Sign in or create an account to access saved projects and uploaded images.',
+      retryButton: 'Try again',
+      loadingLabel: 'Loading...',
+      modalSignInTab: 'Sign in',
+      modalSignUpTab: 'Create account',
+      modalKeepEditsNote: 'Your current photo and edits stay in memory and will save immediately after sign-in.',
     },
   },
   es: {
@@ -690,16 +891,21 @@ export const dictionaries: Record<Locale, Dictionary> = {
       switchLanguage: 'Cambiar idioma a English',
       openMenu: 'Abrir menú de navegación',
       closeMenu: 'Cerrar menú de navegación',
+      signIn: 'Iniciar sesión',
+      createAccount: 'Crear cuenta',
+      myProjects: 'Mis proyectos',
+      myImages: 'Mis imágenes',
+      signOut: 'Cerrar sesión',
     },
     home: {
-      title: 'ZunifyImage — Herramientas de Imagen Todo en Uno (Local y Privado)',
+      title: 'ZunifyImage — Herramientas de Imagen Todo en Uno (Edición Local y Proyectos Privados)',
       metaDescription:
-        'Convierte, comprime, redimensiona, recorta y edita imágenes JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP y SVG directamente en tu navegador sin subir tus fotos.',
-      headline: 'Convierte, comprime, redimensiona y edita imágenes sin subir tus fotos',
+        'Convierte, comprime, redimensiona, recorta y edita imágenes JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP y SVG directamente en tu navegador. Con cuenta opcional puedes guardar proyectos editables en privado.',
+      headline: 'Convierte, comprime, redimensiona y edita imágenes en local o guarda proyectos en tu cuenta',
       subheadline:
-        'Cada conversión, cambio de tamaño, recorte, marca de agua y limpieza de metadatos se ejecuta localmente en tu navegador. Sin cuenta, sin subidas ni almacenamiento en la nube.',
+        'El modo invitado funciona 100 % en tu navegador sin subir archivos. Crea una cuenta gratuita cuando quieras para guardar imágenes privadas y reabrir proyectos editables.',
       privacySummary:
-        'Tus fotos permanecen en la memoria de tu navegador durante la sesión y nunca se envían a ZunifyImage ni a servidores de terceros.',
+        'Las herramientas en modo invitado nunca suben tus fotos. Solo se almacenan en privado cuando inicias sesión y pulsas Subir o Guardar proyecto.',
       acceptedFormatsLabel: 'Formatos aceptados',
       acceptedFormatsValue: 'JPEG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP y SVG saneado',
       primaryCta: 'Convertir una imagen',
@@ -755,11 +961,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'Explicaciones claras con ejemplos concretos y enlaces directos a la herramienta configurada.',
       viewAllGuides: 'Ver todas las guías',
       viewAllTools: 'Abrir directorio completo',
-      privacyGuaranteeTitle: 'Diseñado para la privacidad local de tus imágenes',
+      privacyGuaranteeTitle: 'Local por defecto, privado al guardar',
       privacyGuaranteePoints: [
-        'Sin punto de subida, registro de cuenta, base de datos ni almacenamiento en la nube.',
-        'Los bytes de imagen, nombres de archivo, miniaturas y etiquetas EXIF/GPS permanecen solo en tu pestaña.',
-        'Los documentos de herramientas bloquean scripts y marcos de terceros por diseño y encabezados HTTP.',
+        'Las herramientas en modo invitado y las descargas locales nunca suben tus archivos ni piden cuenta.',
+        'Al iniciar sesión y elegir Subir o Guardar proyecto, tus imágenes y ediciones quedan en almacenamiento privado.',
+        'Los documentos de herramientas, editor, proyectos y cuenta bloquean anuncios y rastreadores de terceros.',
       ],
     },
     directory: {
@@ -801,7 +1007,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
     },
     workspace: {
-      localOnlyNotice: 'Procesado localmente en tu dispositivo. Ninguna foto sale del navegador.',
+      localOnlyNotice: 'La edición como invitado ocurre localmente en tu dispositivo. Nada se sube salvo que elijas Guardar proyecto.',
       cleanDocumentNotice: 'Documento de trabajo aislado · Sin anuncios ni rastreadores',
       testedLimitsLabel: 'Límites locales probados: hasta 50 MB por archivo · hasta 48 megapíxeles (8000 × 6000 px)',
       dropTitle: 'Selecciona o arrastra una imagen',
@@ -930,6 +1136,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       batchStatusError: 'Error',
       batchStatusCancelled: 'Cancelado',
       batchSummary: '{done} completados · {failed} con error · {pending} pendientes',
+      batchMultiFrameTitle: 'Se detectaron archivos animados o multifotograma ({count})',
+      batchMultiFrameBody:
+        'El procesamiento por lotes exporta una sola imagen fija (fotograma 1). Si continúas, se descartará la animación GIF o los fotogramas adicionales HEIC.',
+      batchMultiFrameContinue: 'Continuar (conservar fotograma 1)',
+      batchMultiFrameSkip: 'Omitir archivos multifotograma y procesar el resto',
+      batchMultiFrameRemove: 'Quitar archivos multifotograma',
       instructionsHeading: 'Cómo usar esta herramienta',
       exampleHeading: 'Ejemplo práctico',
       limitationsHeading: 'Comportamiento del formato y limitaciones',
@@ -990,6 +1202,31 @@ export const dictionaries: Record<Locale, Dictionary> = {
         pngTransparencyPreserved: 'La exportación PNG conserva la transparencia original.',
         jpgTransparencyFillNotice:
           'Se detectó transparencia. JPG no admite transparencia; elige un color de fondo abajo.',
+        multiFrameWarningTitle: 'Imagen con varios fotogramas detectada ({frames} fotogramas)',
+        multiFrameWarningBody:
+          'Este archivo tiene varios fotogramas. Al editar y exportar se genera una sola imagen fija y se descarta la animación o los demás fotogramas. Elige un fotograma o reemplaza el archivo.',
+        multiFrameContinue: 'Continuar con el fotograma #{frame}',
+        multiFrameReplace: 'Cancelar / elegir otro archivo',
+        projectTitleLabel: 'Título del proyecto',
+        projectTitlePlaceholder: 'Proyecto sin título',
+        saveProject: 'Guardar proyecto',
+        savingProject: 'Guardando...',
+        saveAsNewProject: 'Guardar como nuevo',
+        savedStatus: 'Guardado (rev {rev})',
+        unsavedChanges: 'Cambios sin guardar',
+        uploadingAssets: 'Subiendo imagen original en privado...',
+        loadingProject: 'Cargando proyecto guardado...',
+        reopenNotice: 'Editando proyecto guardado · Los cambios quedan en local hasta que pulses Guardar proyecto.',
+        conflictTitle: 'Hay una versión más reciente guardada en otra pestaña',
+        conflictBody:
+          'Este proyecto se modificó en otra sesión mientras editabas. Recarga la última versión o guarda tus cambios actuales como un proyecto nuevo.',
+        conflictReloadLatest: 'Recargar última versión',
+        conflictSaveAsNew: 'Guardar mis cambios como proyecto nuevo',
+        guestSaveTitle: 'Inicia sesión para guardar este proyecto',
+        guestSaveBody:
+          'Tu foto y tus ediciones actuales permanecen en memoria mientras inicias sesión o creas tu cuenta.',
+        cloudUnavailableInline:
+          'El guardado en la nube no está disponible hasta configurar las credenciales de Neon y Uploadthing. La edición y descarga local siguen funcionando con normalidad.',
       },
     },
     guides: {
@@ -1044,7 +1281,76 @@ export const dictionaries: Record<Locale, Dictionary> = {
       guidesHeading: 'Guías',
       companyHeading: 'ZunifyImage',
       privacyNote:
-        'Todas las herramientas se ejecutan localmente en tu navegador. Tus fotos nunca se suben a servidores de Zunify LLC.',
+        'Las herramientas en modo invitado se ejecutan en tu navegador. Los archivos solo se guardan en privado si inicias sesión y eliges Subir o Guardar proyecto.',
+    },
+    account: {
+      signInTitle: 'Inicia sesión en ZunifyImage',
+      signInSubtitle: 'Accede a tu biblioteca privada de imágenes y reabre proyectos editables.',
+      signUpTitle: 'Crea una cuenta en ZunifyImage',
+      signUpSubtitle: 'Guarda tus imágenes originales en privado y retoma tus proyectos cuando quieras.',
+      forgotTitle: 'Restablece tu contraseña',
+      forgotSubtitle: 'Solicita un correo de recuperación o aplica un código de restablecimiento.',
+      emailLabel: 'Correo electrónico',
+      passwordLabel: 'Contraseña',
+      nameLabel: 'Nombre visible (opcional)',
+      newPasswordLabel: 'Nueva contraseña (mín. 8 caracteres)',
+      resetTokenLabel: 'Código de restablecimiento',
+      signInButton: 'Iniciar sesión',
+      signingInButton: 'Iniciando sesión...',
+      signUpButton: 'Crear cuenta',
+      signingUpButton: 'Creando cuenta...',
+      sendResetButton: 'Enviar correo de recuperación',
+      confirmResetButton: 'Actualizar contraseña',
+      forgotPasswordLink: '¿Olvidaste tu contraseña?',
+      noAccountPrompt: '¿Necesitas una cuenta?',
+      haveAccountPrompt: '¿Ya tienes cuenta?',
+      backToSignIn: 'Volver a iniciar sesión',
+      resetSentMessage: 'Si existe una cuenta con ese correo, enviamos un enlace para restablecer la contraseña.',
+      resetSuccessMessage: 'Contraseña actualizada. Ya puedes iniciar sesión con tu nueva contraseña.',
+      signedOutNotice: 'Has cerrado sesión.',
+      unavailableTitle: 'Las cuentas y el almacenamiento en la nube aún no están configurados',
+      unavailableBody:
+        'Este entorno todavía no tiene configuradas las credenciales de Neon PostgreSQL, Neon Auth o Uploadthing. No se guardarán datos en la nube hasta que el propietario agregue las variables de entorno requeridas.',
+      unavailableGuestHint:
+        'Todas las 58 herramientas locales del navegador y el Editor de fotos siguen funcionando en tu dispositivo ahora mismo.',
+      missingEnvLabel: 'Variables de servidor pendientes',
+      projectsTitle: 'Mis proyectos',
+      projectsSubtitle: 'Reabre proyectos editables del Editor de fotos con su imagen original y pasos de edición.',
+      projectsEmptyTitle: 'Aún no tienes proyectos guardados',
+      projectsEmptyBody: 'Abre una foto en el Editor de fotos, aplica cambios y pulsa Guardar proyecto.',
+      newProjectCta: 'Abrir editor de fotos',
+      openInEditor: 'Abrir en el editor',
+      renameAction: 'Renombrar',
+      saveRename: 'Guardar título',
+      cancelAction: 'Cancelar',
+      deleteAction: 'Eliminar',
+      deleteProjectConfirmTitle: '¿Eliminar proyecto guardado?',
+      deleteProjectConfirmBody:
+        'Esto elimina el proyecto guardado y sus pasos de edición. Tu imagen original permanece segura en Mis imágenes salvo que la elimines allí.',
+      deleteProjectConfirmButton: 'Eliminar proyecto',
+      updatedLabel: 'Actualizado',
+      revisionLabel: 'Rev',
+      imagesTitle: 'Mis imágenes',
+      imagesSubtitle: 'Imágenes originales privadas y logotipos de marca de agua guardados en tu cuenta.',
+      imagesUploadCta: 'Subir imagen',
+      imagesUploading: 'Subiendo en privado...',
+      imagesSupportedHint: 'Formatos admitidos en la nube privada: JPEG, PNG, WebP, GIF, BMP, AVIF, HEIC (hasta 25 MB, 48 MP).',
+      imagesEmptyTitle: 'Aún no has subido imágenes',
+      imagesEmptyBody: 'Sube una foto original aquí o pulsa Guardar proyecto dentro del Editor de fotos.',
+      usedByProjectsLabel: 'Usada en {count} proyecto(s)',
+      deleteImageConfirmTitle: '¿Eliminar imagen permanentemente?',
+      deleteImageConfirmBody: 'Esto elimina definitivamente la imagen de tu almacenamiento privado.',
+      deleteImageInUseTitle: 'Esta imagen se usa en proyectos guardados',
+      deleteImageInUseBody:
+        'Para eliminar esta imagen también deben eliminarse los proyectos listados abajo para no dejar ningún proyecto roto.',
+      deleteImageAndProjectsButton: 'Eliminar proyecto(s) y la imagen',
+      signInRequiredTitle: 'Inicia sesión para ver tu biblioteca privada',
+      signInRequiredBody: 'Inicia sesión o crea una cuenta para ver tus proyectos guardados e imágenes subidas.',
+      retryButton: 'Reintentar',
+      loadingLabel: 'Cargando...',
+      modalSignInTab: 'Iniciar sesión',
+      modalSignUpTab: 'Crear cuenta',
+      modalKeepEditsNote: 'Tu foto y ediciones actuales permanecen en memoria y se guardarán al iniciar sesión.',
     },
   },
 };

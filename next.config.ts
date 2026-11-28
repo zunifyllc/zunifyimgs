@@ -40,6 +40,17 @@ const appUrlHost = (() => {
   }
 })();
 
+const privateNoStoreHeaders = [
+  ...commonSecurityHeaders,
+  noIndexHeader,
+  { key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' },
+];
+
+const privateAppPageHeaders = [
+  ...privateNoStoreHeaders,
+  { key: 'Content-Security-Policy', value: workspaceCsp },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -59,11 +70,32 @@ const nextConfig: NextConfig = {
       ? commonSecurityHeaders
       : [...commonSecurityHeaders, noIndexHeader];
 
+    const privatePageRoutes = [
+      '/sign-in',
+      '/sign-up',
+      '/forgot-password',
+      '/projects',
+      '/images',
+      '/es/sign-in',
+      '/es/sign-up',
+      '/es/forgot-password',
+      '/es/projects',
+      '/es/images',
+    ];
+
     return [
       {
         source: '/:path*',
         headers: globalHeaders,
       },
+      {
+        source: '/api/:path*',
+        headers: privateNoStoreHeaders,
+      },
+      ...privatePageRoutes.map((source) => ({
+        source,
+        headers: privateAppPageHeaders,
+      })),
       {
         source: '/cookies',
         headers: [...commonSecurityHeaders, noIndexHeader],
