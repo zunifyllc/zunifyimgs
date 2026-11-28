@@ -5,6 +5,7 @@ import { getRelatedTools } from '@/lib/tools/registry';
 import type { LocalizedToolView } from '@/lib/tools/types';
 import { buildToolJsonLd } from '@/lib/seo';
 import { ImageWorkspace } from '@/components/workspace/ImageWorkspace';
+import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
 
 interface ToolWorkspacePageViewProps {
   tool: LocalizedToolView;
@@ -12,7 +13,10 @@ interface ToolWorkspacePageViewProps {
 
 /**
  * Clean, isolated workspace page.
- * Strictly NEVER renders AdsterraSlot, ConsentBanner, or any third-party script/frame.
+ * - NEVER loads standalone scripts or third-party scripts in the parent document.
+ * - Display placements execute strictly inside isolated sandboxed /ad-frame iframes
+ *   without allow-same-origin and with no-referrer policy, positioned outside all
+ *   file pickers, preview canvases, crop handles, export controls, and download buttons.
  */
 export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
   const dict = getDictionary(tool.locale);
@@ -66,36 +70,58 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
         </p>
       </div>
 
-      {/* Interactive local workspace */}
+      {/* Placement 1: Isolated horizontal banner below tool introduction */}
+      <AdsterraSlot placement="horizontal" slotId={`tool-${tool.slug}-top`} isolated />
+
+      {/* Interactive local workspace (full width, completely clear of all ad frames) */}
       <ImageWorkspace tool={tool} />
 
-      {/* Format-specific instructions, example, and limitations (rendered in raw SSR HTML) */}
-      <section className="mt-12 grid gap-6 border-t border-slate-200 pt-10 md:grid-cols-3 dark:border-slate-800">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-            {dict.workspace.instructionsHeading}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            {tool.instructions}
-          </p>
-        </div>
-        <div>
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-            {dict.workspace.exampleHeading}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            {tool.example}
-          </p>
-        </div>
-        <div>
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
-            {dict.workspace.limitationsHeading}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            {tool.limitations}
-          </p>
+      {/* Placement 2: Isolated rectangle after workspace */}
+      <AdsterraSlot placement="in-content" slotId={`tool-${tool.slug}-after-workspace`} isolated />
+
+      {/* Format-specific instructions, example, and limitations (+ Placement 5 desktop sidebar) */}
+      <section className="mt-10 border-t border-slate-200 pt-10 dark:border-slate-800">
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_180px] xl:items-start">
+          <div className="grid gap-6 md:grid-cols-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+                {dict.workspace.instructionsHeading}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {tool.instructions}
+              </p>
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+                {dict.workspace.exampleHeading}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {tool.example}
+              </p>
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-950 dark:text-white">
+                {dict.workspace.limitationsHeading}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {tool.limitations}
+              </p>
+            </div>
+          </div>
+
+          {/* Placement 5: Isolated desktop sidebar beside instructions on wide screens */}
+          <aside className="hidden xl:block">
+            <AdsterraSlot
+              placement="sidebar-short"
+              slotId={`tool-${tool.slug}-sidebar`}
+              isolated
+            />
+          </aside>
         </div>
       </section>
+
+      {/* Placement 3: Isolated native placement between instructions and related tools */}
+      <AdsterraSlot placement="native" slotId={`tool-${tool.slug}-native`} isolated />
 
       {/* Related tools */}
       {related.length > 0 && (
@@ -117,6 +143,9 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
           </div>
         </section>
       )}
+
+      {/* Placement 4: Isolated horizontal banner before footer */}
+      <AdsterraSlot placement="horizontal" slotId={`tool-${tool.slug}-bottom`} isolated />
     </div>
   );
 }

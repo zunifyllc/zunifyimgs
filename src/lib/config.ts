@@ -1,19 +1,19 @@
 import { z } from 'zod';
+import {
+  ADSTERRA_BANNER_UNITS,
+  ADSTERRA_NATIVE_UNIT,
+  ADSTERRA_STANDALONE_UNITS,
+  type AdDisplayFormatKey,
+} from './ads/units';
 
-export type AdFormatKey =
-  | '728x90'
-  | '468x60'
-  | '320x50'
-  | '300x250'
-  | '160x600'
-  | '160x300'
-  | 'native';
+export type AdFormatKey = AdDisplayFormatKey;
 
 export interface AdUnitSpec {
   format: AdFormatKey;
   width: number;
   height: number;
   unitId: string | null;
+  src: string | null;
   configured: boolean;
 }
 
@@ -33,12 +33,9 @@ export interface SiteConfig {
   analyticsId: string | null;
   adsterra: {
     enabled: boolean;
-    scriptHost: string | null;
     units: Record<AdFormatKey, AdUnitSpec>;
-    // Explicitly disabled invasive formats per policy
-    popunderEnabled: false;
-    socialBarEnabled: false;
-    directLinksEnabled: false;
+    standaloneEnabled: boolean;
+    standaloneUnitsCount: number;
   };
   footerCredit: string;
 }
@@ -50,18 +47,6 @@ const optionalUrlSchema = z
   .refine((value) => value.startsWith('https://') || value.startsWith('http://'), {
     message: 'Site URL must use http or https protocol',
   });
-
-const optionalHostSchema = z
-  .string()
-  .trim()
-  .regex(/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, 'Invalid hostname');
-
-const optionalUnitKeySchema = z
-  .string()
-  .trim()
-  .min(4)
-  .max(128)
-  .regex(/^[a-zA-Z0-9_:/.-]+$/, 'Invalid unit identifier');
 
 const optionalVerificationSchema = z
   .string()
@@ -87,13 +72,6 @@ function parseOptionalString(raw: string | undefined): string | null {
 function parseStrictBoolean(raw: string | undefined): boolean {
   if (!raw) return false;
   return raw.trim().toLowerCase() === 'true';
-}
-
-function validateOptionalUnit(raw: string | undefined): string | null {
-  const value = parseOptionalString(raw);
-  if (!value) return null;
-  const parsed = optionalUnitKeySchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
 }
 
 function resolveDeploymentEnv(env: Record<string, string | undefined>): DeploymentEnv {
@@ -133,44 +111,67 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
   const analyticsId =
     rawAnalytics && /^[a-zA-Z0-9_-]{3,64}$/.test(rawAnalytics) ? rawAnalytics : null;
 
-  const adMasterRequested = parseStrictBoolean(env.NEXT_PUBLIC_ADSTERRA_ENABLED);
-  const adToggleOff = !adMasterRequested;
+  // Single master switch governs all 9 supplied Adsterra publisher units.
+  const enabled = parseStrictBoolean(env.NEXT_PUBLIC_ADSTERRA_ENABLED);
 
-  const rawScriptHost = parseOptionalString(env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST);
-  let scriptHost: string | null = null;
-  if (rawScriptHost) {
-    const parsedHost = optionalHostSchema.safeParse(rawScriptHost);
-    if (parsedHost.success) {
-      scriptHost = parsedHost.data;
-    }
-  }
-
-  const rawUnits: Record<AdFormatKey, { w: number; h: number; raw: string | undefined }> = {
-    '728x90': { w: 728, h: 90, raw: env.NEXT_PUBLIC_ADSTERRA_UNIT_728X90 },
-    '468x60': { w: 468, h: 60, raw: env.NEXT_PUBLIC_ADSTERRA_UNIT_468X60 },
-    '320x50': { w: 320, h: 50, raw: env.NEXT_PUBLIC_ADSTERRA_UNIT_320X50 },
-    '300x250': { w: 300, h: 250, raw: env.NEXT_PUBLIC_ADSTERRA_UNIT_300X250 },
-    '160x600': { w: 160, h: 600, raw: env.NEXT_PUBLIC_ADSTERRA_UNIT_160X600 },
-    '160x300': { w: 160, h: 300, raw: env.NEXT_PUBLIC_ADSTERRA_UNIT_160X300 },
-    native: { w: 0, h: 0, raw: env.NEXT_PUBLIC_ADSTERRA_UNIT_NATIVE },
+  const units: Record<AdFormatKey, AdUnitSpec> = {
+    '728x90': {
+      format: '728x90',
+      width: ADSTERRA_BANNER_UNITS['728x90'].width,
+      height: ADSTERRA_BANNER_UNITS['728x90'].height,
+      unitId: enabled ? ADSTERRA_BANNER_UNITS['728x90'].key : null,
+      src: enabled ? ADSTERRA_BANNER_UNITS['728x90'].src : null,
+      configured: enabled,
+    },
+    '468x60': {
+      format: '468x60',
+      width: ADSTERRA_BANNER_UNITS['468x60'].width,
+      height: ADSTERRA_BANNER_UNITS['468x60'].height,
+      unitId: enabled ? ADSTERRA_BANNER_UNITS['468x60'].key : null,
+      src: enabled ? ADSTERRA_BANNER_UNITS['468x60'].src : null,
+      configured: enabled,
+    },
+    '320x50': {
+      format: '320x50',
+      width: ADSTERRA_BANNER_UNITS['320x50'].width,
+      height: ADSTERRA_BANNER_UNITS['320x50'].height,
+      unitId: enabled ? ADSTERRA_BANNER_UNITS['320x50'].key : null,
+      src: enabled ? ADSTERRA_BANNER_UNITS['320x50'].src : null,
+      configured: enabled,
+    },
+    '300x250': {
+      format: '300x250',
+      width: ADSTERRA_BANNER_UNITS['300x250'].width,
+      height: ADSTERRA_BANNER_UNITS['300x250'].height,
+      unitId: enabled ? ADSTERRA_BANNER_UNITS['300x250'].key : null,
+      src: enabled ? ADSTERRA_BANNER_UNITS['300x250'].src : null,
+      configured: enabled,
+    },
+    '160x300': {
+      format: '160x300',
+      width: ADSTERRA_BANNER_UNITS['160x300'].width,
+      height: ADSTERRA_BANNER_UNITS['160x300'].height,
+      unitId: enabled ? ADSTERRA_BANNER_UNITS['160x300'].key : null,
+      src: enabled ? ADSTERRA_BANNER_UNITS['160x300'].src : null,
+      configured: enabled,
+    },
+    '160x600': {
+      format: '160x600',
+      width: ADSTERRA_BANNER_UNITS['160x600'].width,
+      height: ADSTERRA_BANNER_UNITS['160x600'].height,
+      unitId: enabled ? ADSTERRA_BANNER_UNITS['160x600'].key : null,
+      src: enabled ? ADSTERRA_BANNER_UNITS['160x600'].src : null,
+      configured: enabled,
+    },
+    native: {
+      format: 'native',
+      width: 0,
+      height: 0,
+      unitId: enabled ? ADSTERRA_NATIVE_UNIT.key : null,
+      src: enabled ? ADSTERRA_NATIVE_UNIT.src : null,
+      configured: enabled,
+    },
   };
-
-  const units = {} as Record<AdFormatKey, AdUnitSpec>;
-  let anyUnitConfigured = false;
-  (Object.keys(rawUnits) as AdFormatKey[]).forEach((key) => {
-    const unitId = adToggleOff ? null : validateOptionalUnit(rawUnits[key].raw);
-    const configured = Boolean(!adToggleOff && scriptHost && unitId);
-    if (configured) anyUnitConfigured = true;
-    units[key] = {
-      format: key,
-      width: rawUnits[key].w,
-      height: rawUnits[key].h,
-      unitId,
-      configured,
-    };
-  });
-
-  const enabled = Boolean(adMasterRequested && scriptHost && anyUnitConfigured);
 
   return {
     brandName: 'ZunifyImage',
@@ -186,11 +187,9 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
     analyticsId,
     adsterra: {
       enabled,
-      scriptHost,
       units,
-      popunderEnabled: false,
-      socialBarEnabled: false,
-      directLinksEnabled: false,
+      standaloneEnabled: enabled,
+      standaloneUnitsCount: enabled ? ADSTERRA_STANDALONE_UNITS.length : 0,
     },
     footerCredit:
       '© 2026 ZunifyImage. | Develop By Naira Mustafa & M. Umar Efandi | Powered By Zunify LLC',
@@ -205,12 +204,4 @@ export const siteConfig: SiteConfig = buildSiteConfig({
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   NEXT_PUBLIC_ANALYTICS_ID: process.env.NEXT_PUBLIC_ANALYTICS_ID,
   NEXT_PUBLIC_ADSTERRA_ENABLED: process.env.NEXT_PUBLIC_ADSTERRA_ENABLED,
-  NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST: process.env.NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST,
-  NEXT_PUBLIC_ADSTERRA_UNIT_728X90: process.env.NEXT_PUBLIC_ADSTERRA_UNIT_728X90,
-  NEXT_PUBLIC_ADSTERRA_UNIT_468X60: process.env.NEXT_PUBLIC_ADSTERRA_UNIT_468X60,
-  NEXT_PUBLIC_ADSTERRA_UNIT_320X50: process.env.NEXT_PUBLIC_ADSTERRA_UNIT_320X50,
-  NEXT_PUBLIC_ADSTERRA_UNIT_300X250: process.env.NEXT_PUBLIC_ADSTERRA_UNIT_300X250,
-  NEXT_PUBLIC_ADSTERRA_UNIT_160X600: process.env.NEXT_PUBLIC_ADSTERRA_UNIT_160X600,
-  NEXT_PUBLIC_ADSTERRA_UNIT_160X300: process.env.NEXT_PUBLIC_ADSTERRA_UNIT_160X300,
-  NEXT_PUBLIC_ADSTERRA_UNIT_NATIVE: process.env.NEXT_PUBLIC_ADSTERRA_UNIT_NATIVE,
 });

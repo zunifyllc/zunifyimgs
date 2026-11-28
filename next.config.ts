@@ -24,7 +24,7 @@ const workspaceCsp = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' blob: data:",
   "worker-src 'self' blob:",
-  "frame-src 'none'",
+  "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -52,6 +52,7 @@ const privateAppPageHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   allowedDevOrigins: [
@@ -87,6 +88,15 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: globalHeaders,
+      },
+      {
+        source: '/ad-frame',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          noIndexHeader,
+        ],
       },
       {
         source: '/api/:path*',

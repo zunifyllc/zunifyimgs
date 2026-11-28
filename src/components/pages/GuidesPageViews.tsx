@@ -4,11 +4,58 @@ import { localePath, type Locale } from '@/lib/i18n/types';
 import { getLocalizedGuides, type GuideDefinition } from '@/lib/guides/content';
 import { buildGuideJsonLd } from '@/lib/seo';
 import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
+import { AdsterraStandaloneScripts } from '@/components/ads/AdsterraStandaloneScripts';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
 
 export function GuidesIndexPageView({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const guides = getLocalizedGuides(locale);
+  const firstGroup = guides.slice(0, 2);
+  const restGroup = guides.slice(2);
+
+  const renderCard = (guide: (typeof guides)[number]) => (
+    <article
+      key={guide.slug}
+      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div>
+        <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
+          <span>
+            {guide.readingMinutes} {dict.guides.readingTimeUnit}
+          </span>
+          <span aria-hidden="true"> · </span>
+          <span>{guide.updatedAt}</span>
+        </p>
+        <h2 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
+          <a
+            href={localePath(locale, `/guides/${guide.slug}`)}
+            className="hover:text-sky-700 dark:hover:text-sky-400"
+          >
+            {guide.title}
+          </a>
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          {guide.summary}
+        </p>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs font-semibold dark:border-slate-800">
+        <a
+          href={localePath(locale, `/guides/${guide.slug}`)}
+          className="inline-flex items-center gap-1 text-sky-700 hover:underline dark:text-sky-400"
+        >
+          <span>{dict.guides.readGuide}</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+        {/* Full document navigation into isolated workspace */}
+        <a
+          href={localePath(locale, `/tools/${guide.matchingToolSlug}`)}
+          className="text-slate-700 hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-400"
+        >
+          {guide.matchingToolLabel}
+        </a>
+      </div>
+    </article>
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -21,54 +68,36 @@ export function GuidesIndexPageView({ locale }: { locale: Locale }) {
         </p>
       </div>
 
+      {/* Placement 1: Horizontal banner below introduction */}
       <AdsterraSlot placement="horizontal" slotId="guides-index-top" />
 
-      <div className="mt-8 grid gap-5 md:grid-cols-2">
-        {guides.map((guide) => (
-          <article
-            key={guide.slug}
-            className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <div>
-              <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
-                <span>
-                  {guide.readingMinutes} {dict.guides.readingTimeUnit}
-                </span>
-                <span aria-hidden="true"> · </span>
-                <span>{guide.updatedAt}</span>
-              </p>
-              <h2 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
-                <a
-                  href={localePath(locale, `/guides/${guide.slug}`)}
-                  className="hover:text-sky-700 dark:hover:text-sky-400"
-                >
-                  {guide.title}
-                </a>
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                {guide.summary}
-              </p>
-            </div>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs font-semibold dark:border-slate-800">
-              <a
-                href={localePath(locale, `/guides/${guide.slug}`)}
-                className="inline-flex items-center gap-1 text-sky-700 hover:underline dark:text-sky-400"
-              >
-                <span>{dict.guides.readGuide}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-              {/* Full document navigation into isolated workspace */}
-              <a
-                href={localePath(locale, `/tools/${guide.matchingToolSlug}`)}
-                className="text-slate-700 hover:text-sky-700 dark:text-slate-300 dark:hover:text-sky-400"
-              >
-                {guide.matchingToolLabel}
-              </a>
-            </div>
-          </article>
-        ))}
+      <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_180px] xl:items-start">
+        <div className="min-w-0 space-y-6">
+          <div className="grid gap-5 md:grid-cols-2">{firstGroup.map(renderCard)}</div>
+
+          {/* Placement 2: Rectangle between guide groups */}
+          <AdsterraSlot placement="in-content" slotId="guides-index-mid" />
+
+          {restGroup.length > 0 && (
+            <div className="grid gap-5 md:grid-cols-2">{restGroup.map(renderCard)}</div>
+          )}
+        </div>
+
+        {/* Placement 5: Desktop sidebar on wide screens */}
+        <aside className="hidden xl:block">
+          <div className="sticky top-6">
+            <AdsterraSlot placement="sidebar-short" slotId="guides-index-sidebar" />
+          </div>
+        </aside>
       </div>
 
+      {/* Placement 3: Single native placement below guides body */}
+      <AdsterraSlot placement="native" slotId="guides-index-native" />
+
+      {/* Placement 4: Final horizontal banner before footer */}
+      <AdsterraSlot placement="horizontal" slotId="guides-index-bottom" />
+
+      <AdsterraStandaloneScripts />
       <ConsentBanner locale={locale} />
     </div>
   );
@@ -88,6 +117,9 @@ export function GuideDetailPageView({
   const exampleTitle = guide.exampleTitle[locale];
   const exampleBody = guide.exampleBody[locale];
   const matchingToolLabel = guide.matchingToolLabel[locale];
+  const relatedGuides = getLocalizedGuides(locale)
+    .filter((item) => item.slug !== guide.slug)
+    .slice(0, 3);
 
   const jsonLd = buildGuideJsonLd({
     locale,
@@ -105,7 +137,7 @@ export function GuideDetailPageView({
       />
 
       <div className="grid gap-10 xl:grid-cols-12">
-        <article className="space-y-8 xl:col-span-9">
+        <article className="min-w-0 space-y-8 xl:col-span-9">
           <div className="space-y-3">
             <a
               href={localePath(locale, '/guides')}
@@ -130,6 +162,9 @@ export function GuideDetailPageView({
               {summary}
             </p>
           </div>
+
+          {/* Placement 1: Banner below article introduction */}
+          <AdsterraSlot placement="horizontal" slotId={`guide-${guide.slug}-top`} />
 
           {/* Direct full-document CTA into the matching configured local tool */}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-sky-200 bg-sky-50/70 p-5 dark:border-sky-900 dark:bg-sky-950/30">
@@ -169,7 +204,7 @@ export function GuideDetailPageView({
             </p>
           </section>
 
-          {/* Consent-gated in-content ad slot on eligible guide article */}
+          {/* Placement 2: Rectangle between substantive sections */}
           <AdsterraSlot placement="in-content" slotId={`guide-${guide.slug}-incontent`} />
 
           {/* Article Sections */}
@@ -188,9 +223,12 @@ export function GuideDetailPageView({
               ))}
             </section>
           ))}
+
+          {/* Placement 3: Native below article body */}
+          <AdsterraSlot placement="native" slotId={`guide-${guide.slug}-native`} />
         </article>
 
-        {/* Wide-screen sidebar eligible for 160x600 / 160x300 when consented & configured */}
+        {/* Placement 5: Desktop sidebar (160x600) on wide screens */}
         <aside className="hidden xl:col-span-3 xl:block">
           <div className="sticky top-6 space-y-6">
             <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900">
@@ -205,11 +243,41 @@ export function GuideDetailPageView({
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
-            <AdsterraSlot placement="sidebar" slotId={`guide-${guide.slug}-sidebar`} />
+            <AdsterraSlot placement="sidebar-tall" slotId={`guide-${guide.slug}-sidebar`} />
           </div>
         </aside>
       </div>
 
+      {/* Related Guides */}
+      {relatedGuides.length > 0 && (
+        <section className="mt-10 border-t border-slate-200 pt-8 dark:border-slate-800">
+          <h2 className="text-base font-semibold text-slate-950 dark:text-white">
+            {dict.guides.heading}
+          </h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {relatedGuides.map((item) => (
+              <a
+                key={item.slug}
+                href={localePath(locale, `/guides/${item.slug}`)}
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-sky-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-400"
+              >
+                <span className="text-sm font-semibold text-slate-950 group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-400">
+                  {item.title}
+                </span>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-400">
+                  <span>{dict.guides.readGuide}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Placement 4: Final banner near related guides */}
+      <AdsterraSlot placement="horizontal" slotId={`guide-${guide.slug}-bottom`} />
+
+      <AdsterraStandaloneScripts />
       <ConsentBanner locale={locale} />
     </div>
   );

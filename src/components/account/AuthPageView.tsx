@@ -7,6 +7,7 @@ import { localePath, type Locale } from '@/lib/i18n/types';
 import { authClient } from '@/lib/auth/client';
 import { fetchCloudStatus, type CloudStatusResponse } from '@/lib/cloud/client';
 import { CloudUnavailableNotice } from './CloudUnavailableNotice';
+import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
 
 export type AuthMode = 'sign-in' | 'sign-up' | 'forgot-password';
 
@@ -202,13 +203,18 @@ export function AuthPageView({ locale, mode }: AuthPageViewProps) {
         : acc.forgotSubtitle;
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
-      <div className="mb-6 space-y-2">
+    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-6">
+      <div className="mx-auto max-w-md space-y-2">
         <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
           {title}
         </h1>
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">{subtitle}</p>
       </div>
+
+      {/* Placement 1: Isolated horizontal banner above auth card */}
+      <AdsterraSlot placement="horizontal" slotId={`auth-${mode}-top`} isolated />
+
+      <div className="mx-auto max-w-md">
 
       {statusLoading ? (
         <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
@@ -469,6 +475,12 @@ export function AuthPageView({ locale, mode }: AuthPageViewProps) {
           </div>
         </div>
       )}
+      </div>
+
+      {/* Placements 2–4: Isolated display slots outside auth form */}
+      <AdsterraSlot placement="in-content" slotId={`auth-${mode}-mid`} isolated />
+      <AdsterraSlot placement="native" slotId={`auth-${mode}-native`} isolated />
+      <AdsterraSlot placement="horizontal" slotId={`auth-${mode}-bottom`} isolated />
     </div>
   );
 }

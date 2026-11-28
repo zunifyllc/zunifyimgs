@@ -1,145 +1,222 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { siteConfig, type AdFormatKey } from '@/lib/config';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { siteConfig } from '@/lib/config';
 import { readConsent, subscribeConsent } from '@/lib/consent';
+import {
+  ADSTERRA_NATIVE_UNIT,
+  getDisplayFormatDimensions,
+  selectAdFormatForWidth,
+  type AdDisplayFormatKey,
+  type AdPlacementKind,
+} from '@/lib/ads/units';
 
-export type AdPlacementKind = 'horizontal' | 'in-content' | 'sidebar' | 'native';
+export type { AdPlacementKind };
 
 interface AdsterraSlotProps {
   placement: AdPlacementKind;
   slotId: string;
+  /**
+   * When true (required on tool, editor, auth, projects, and image-library pages),
+   * ALL formats — including Native — execute exclusively inside a sandboxed /ad-frame
+   * without allow-same-origin so zero third-party scripts enter the parent document.
+   */
+  isolated?: boolean;
+  className?: string;
 }
 
-function subscribeViewport(onStoreChange: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-  window.addEventListener('resize', onStoreChange);
-  return () => window.removeEventListener('resize', onStoreChange);
+const SANDBOX_ATTR = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
+
+let activeNativeSlotOwner: string | null = null;
+
+function claimNativeOwnership(slotId: string): boolean {
+  if (activeNativeSlotOwner === null || activeNativeSlotOwner === slotId) {
+    activeNativeSlotOwner = slotId;
+    return true;
+  }
+  return false;
 }
 
-function readViewportWidth(): number {
-  return typeof window === 'undefined' ? 0 : window.innerWidth;
-}
-
-/**
- * Selects exactly ONE fitting configured Adsterra format for the current viewport
- * BEFORE mounting any script, preventing hidden duplicate ad requests.
- */
-function pickFittingFormat(placement: AdPlacementKind, viewportWidth: number): AdFormatKey | null {
-  const { units } = siteConfig.adsterra;
-  if (placement === 'horizontal') {
-    if (viewportWidth >= 900 && units['728x90'].configured) return '728x90';
-    if (viewportWidth >= 520 && units['468x60'].configured) return '468x60';
-    if (units['320x50'].configured) return '320x50';
-    return null;
+function releaseNativeOwnership(slotId: string): void {
+  if (activeNativeSlotOwner === slotId) {
+    activeNativeSlotOwner = null;
   }
-  if (placement === 'in-content') {
-    return units['300x250'].configured ? '300x250' : null;
-  }
-  if (placement === 'sidebar') {
-    if (viewportWidth < 1280) return null;
-    if (units['160x600'].configured) return '160x600';
-    if (units['160x300'].configured) return '160x300';
-    return null;
-  }
-  if (placement === 'native') {
-    return units.native.configured ? 'native' : null;
-  }
-  return null;
 }
 
 /**
- * Eligible public-page Adsterra slot.
- * - Never mounted on any /tools/[slug] or /es/tools/[slug] workspace.
- * - Renders nothing (no blank box, zero requests) before consent, after decline, or when unconfigured.
- * - Popunder, social bar, direct links, and unclassified scripts are strictly prohibited.
+ * Consent-gated, width-aware Adsterra display slot.
+ *
+ * - Before consent acceptance (or when NEXT_PUBLIC_ADSTERRA_ENABLED !== 'true'):
+ *   renders nothing and makes zero requests to ad hosts or /ad-frame.
+ * - Measures the slot wrapper's ACTUAL available width via ResizeObserver so fixed
+ *   banners never exceed container width, never CSS-scale down, and never cause overflow.
+ * - Mounts only the single selected format; hidden responsive wrappers (width = 0)
+ *   mount zero iframes and zero scripts.
+ * - Each fixed-size banner renders in its own isolated /ad-frame sandboxed iframe
+ *   (no allow-same-origin, referrerPolicy="no-referrer") with its own window.atOptions.
+ * - Enforces at most ONE native placement per page document.
  */
-export function AdsterraSlot({ placement, slotId }: AdsterraSlotProps) {
+export function AdsterraSlot({
+  placement,
+  slotId,
+  isolated = false,
+  className = '',
+}: AdsterraSlotProps) {
   const consent = useSyncExternalStore(
     (notify) => subscribeConsent(() => notify()),
     readConsent,
     () => 'unset' as const
   );
-  const viewportWidth = useSyncExternalStore(subscribeViewport, readViewportWidth, () => 0);
-  const chosenFormat =
-    siteConfig.adsterra.enabled && consent === 'accepted' && viewportWidth > 0
-      ? pickFittingFormat(placement, viewportWidth)
-      : null;
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const mountedKeyRef = useRef<string | null>(null);
+
+  const measureRef = useRef<HTMLDivElement | null>(null);
+  const inlineNativeRef = useRef<HTMLDivElement | null>(null);
+  const [availableWidth, setAvailableWidth] = useState<number>(0);
+
+  const eligible = siteConfig.adsterra.enabled && consent === 'accepted';
 
   useEffect(() => {
-    if (!chosenFormat || consent !== 'accepted' || !siteConfig.adsterra.enabled) return;
-    const host = siteConfig.adsterra.scriptHost;
-    const unit = siteConfig.adsterra.units[chosenFormat];
-    const container = containerRef.current;
-    if (!host || !unit.configured || !unit.unitId || !container) return;
+    if (!eligible) {
+      return;
+    }
+    const el = measureRef.current;
+    if (!el) return;
 
-    // Deduplicate native slot across the document
-    if (chosenFormat === 'native') {
-      const existingNative = document.querySelector('[data-adsterra-native-mounted="true"]');
-      if (existingNative && existingNative !== container) {
-        return;
-      }
-      container.setAttribute('data-adsterra-native-mounted', 'true');
+    const updateWidth = () => {
+      const next = Math.floor(el.getBoundingClientRect().width);
+      setAvailableWidth((prev) => (prev === next ? prev : next));
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => {
+        updateWidth();
+      });
+      observer.observe(el);
+      return () => {
+        observer.disconnect();
+      };
     }
 
-    const mountSignature = `${chosenFormat}:${unit.unitId}`;
-    if (mountedKeyRef.current === mountSignature) return;
-    mountedKeyRef.current = mountSignature;
+    window.addEventListener('resize', updateWidth);
+    return () => {
+      window.removeEventListener('resize', updateWidth);
+    };
+  }, [eligible]);
 
+  const rawFormat: AdDisplayFormatKey | null =
+    eligible && availableWidth > 0
+      ? selectAdFormatForWidth(placement, availableWidth)
+      : null;
+
+  // Enforce strict document-wide uniqueness for the single Native placement
+  const nativePermitted =
+    rawFormat === 'native' ? claimNativeOwnership(slotId) : true;
+  const chosenFormat: AdDisplayFormatKey | null =
+    rawFormat === 'native' && !nativePermitted ? null : rawFormat;
+
+  useEffect(() => {
+    return () => {
+      releaseNativeOwnership(slotId);
+    };
+  }, [slotId]);
+
+  // Inline Native script injection ONLY on public pages (!isolated)
+  useEffect(() => {
+    if (isolated || !eligible || chosenFormat !== 'native') {
+      return;
+    }
+    const container = inlineNativeRef.current;
+    if (!container) return;
+
+    // Extra DOM-level guard: never create a duplicate native container ID
+    const existing = document.getElementById(ADSTERRA_NATIVE_UNIT.containerId);
+    if (existing && !container.contains(existing)) {
+      return;
+    }
+
+    if (container.dataset.zunifyNativeMounted === 'true') {
+      return;
+    }
+
+    container.dataset.zunifyNativeMounted = 'true';
     container.innerHTML = '';
 
-    if (chosenFormat === 'native') {
-      const nativeAnchor = document.createElement('div');
-      nativeAnchor.id = `container-${unit.unitId}`;
-      const script = document.createElement('script');
-      script.async = true;
-      script.dataset.cfasync = 'false';
-      script.src = `https://${host}/${unit.unitId}/invoke.js`;
-      container.appendChild(nativeAnchor);
-      container.appendChild(script);
-    } else {
-      const configScript = document.createElement('script');
-      configScript.type = 'text/javascript';
-      configScript.text = `atOptions = ${JSON.stringify({
-        key: unit.unitId,
-        format: 'iframe',
-        height: unit.height,
-        width: unit.width,
-        params: {},
-      })};`;
-      const invokeScript = document.createElement('script');
-      invokeScript.type = 'text/javascript';
-      invokeScript.async = true;
-      invokeScript.src = `https://${host}/${unit.unitId}/invoke.js`;
-      container.appendChild(configScript);
-      container.appendChild(invokeScript);
-    }
-  }, [chosenFormat, consent]);
+    const script = document.createElement('script');
+    script.async = true;
+    script.setAttribute('fetchpriority', ADSTERRA_NATIVE_UNIT.fetchPriority);
+    script.setAttribute('data-cfasync', ADSTERRA_NATIVE_UNIT.dataCfasync);
+    script.src = ADSTERRA_NATIVE_UNIT.src;
 
-  if (!siteConfig.adsterra.enabled || consent !== 'accepted' || !chosenFormat) {
+    const nativeDiv = document.createElement('div');
+    nativeDiv.id = ADSTERRA_NATIVE_UNIT.containerId;
+
+    container.appendChild(script);
+    container.appendChild(nativeDiv);
+
+    return () => {
+      container.innerHTML = '';
+      delete container.dataset.zunifyNativeMounted;
+    };
+  }, [isolated, eligible, chosenFormat]);
+
+  if (!eligible) {
     return null;
   }
 
-  const unit = siteConfig.adsterra.units[chosenFormat];
+  const dims = chosenFormat ? getDisplayFormatDimensions(chosenFormat) : null;
+  const isSidebar = placement === 'sidebar-tall' || placement === 'sidebar-short';
 
   return (
     <div
+      ref={measureRef}
       data-testid={`adsterra-slot-${slotId}`}
-      data-ad-format={chosenFormat}
+      data-ad-placement={placement}
+      data-ad-format={chosenFormat ?? 'none'}
+      data-ad-isolated={isolated ? 'true' : 'false'}
       aria-label="Advertisement"
-      className="my-6 flex flex-col items-center justify-center"
+      className={`w-full max-w-full overflow-hidden ${isSidebar ? 'my-0' : 'my-6'} ${className}`.trim()}
     >
-      <div
-        ref={containerRef}
-        style={
-          unit.width > 0 && unit.height > 0
-            ? { minWidth: `${unit.width}px`, minHeight: `${unit.height}px` }
-            : undefined
-        }
-        className="flex items-center justify-center overflow-hidden"
-      />
+      {chosenFormat && dims && (
+        <div className="flex w-full justify-center">
+          {chosenFormat === 'native' && !isolated ? (
+            <div
+              ref={inlineNativeRef}
+              data-testid={`adsterra-native-inline-${slotId}`}
+              className="w-full max-w-full overflow-x-hidden"
+            />
+          ) : chosenFormat === 'native' && isolated ? (
+            <iframe
+              key={`${slotId}-native-isolated`}
+              title="Advertisement"
+              src="/ad-frame?unit=native"
+              sandbox={SANDBOX_ATTR}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              data-testid={`adsterra-frame-${slotId}`}
+              data-ad-unit="native"
+              className="block w-full max-w-full border-0 bg-transparent"
+              style={{ height: `${dims.height}px` }}
+            />
+          ) : (
+            <iframe
+              key={`${slotId}-${chosenFormat}`}
+              title="Advertisement"
+              src={`/ad-frame?unit=${chosenFormat}`}
+              width={dims.width}
+              height={dims.height}
+              sandbox={SANDBOX_ATTR}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              scrolling="no"
+              data-testid={`adsterra-frame-${slotId}`}
+              data-ad-unit={chosenFormat}
+              className="block shrink-0 border-0 bg-transparent"
+              style={{ width: `${dims.width}px`, height: `${dims.height}px` }}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

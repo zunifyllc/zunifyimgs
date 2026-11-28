@@ -22,6 +22,7 @@ import {
   type CloudStatusResponse,
 } from '@/lib/cloud/client';
 import { CloudUnavailableNotice } from './CloudUnavailableNotice';
+import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
 
 interface ProjectsDashboardViewProps {
   locale: Locale;
@@ -160,6 +161,9 @@ export function ProjectsDashboardView({ locale }: ProjectsDashboardViewProps) {
           </a>
         </div>
       </div>
+
+      {/* Placement 1: Isolated horizontal banner outside private projects grid */}
+      <AdsterraSlot placement="horizontal" slotId="projects-top" isolated />
 
       {errorMsg && (
         <div
@@ -369,6 +373,10 @@ export function ProjectsDashboardView({ locale }: ProjectsDashboardViewProps) {
           </div>
         </div>
       )}
+      {/* Placements 2–4: Isolated display slots below private projects area */}
+      <AdsterraSlot placement="in-content" slotId="projects-mid" isolated />
+      <AdsterraSlot placement="native" slotId="projects-native" isolated />
+      <AdsterraSlot placement="horizontal" slotId="projects-bottom" isolated />
     </div>
   );
 }

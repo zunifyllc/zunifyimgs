@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildSiteConfig } from './config';
+import {
+  ADSTERRA_BANNER_UNITS,
+  ADSTERRA_NATIVE_UNIT,
+  ADSTERRA_STANDALONE_UNITS,
+  buildIsolatedAdFrameHtml,
+  isAllowedDisplayFormat,
+  selectAdFormatForWidth,
+} from './ads/units';
 import { localePath, switchLocalePath } from './i18n/types';
 import { getToolBySlug, getToolCountsByCategory, TOOL_REGISTRY } from './tools/registry';
 import { searchTools } from './tools/search';
@@ -30,27 +38,92 @@ test('zero-env config builds safely with proposed canonical origin and disabled 
   assert.equal(cfg.allowIndexing, false);
   assert.equal(cfg.analyticsId, null);
   assert.equal(cfg.adsterra.enabled, false);
-  assert.equal(cfg.adsterra.popunderEnabled, false);
-  assert.equal(cfg.adsterra.socialBarEnabled, false);
-  assert.equal(cfg.adsterra.directLinksEnabled, false);
+  assert.equal(cfg.adsterra.standaloneEnabled, false);
+  assert.equal(cfg.adsterra.standaloneUnitsCount, 0);
+  assert.equal(cfg.adsterra.units['728x90'].configured, false);
   assert.equal(
     cfg.footerCredit,
     '© 2026 ZunifyImage. | Develop By Naira Mustafa & M. Umar Efandi | Powered By Zunify LLC'
   );
 });
 
-test('explicit false disables ads and analytics even when IDs are supplied', () => {
-  const cfg = buildSiteConfig({
+test('NEXT_PUBLIC_ADSTERRA_ENABLED master switch enables all 9 supplied units without extra env vars and false disables all', () => {
+  const offCfg = buildSiteConfig({
     NEXT_PUBLIC_ALLOW_INDEXING: 'false',
     NEXT_PUBLIC_ADSTERRA_ENABLED: 'false',
-    NEXT_PUBLIC_ADSTERRA_SCRIPT_HOST: 'ads.example.com',
-    NEXT_PUBLIC_ADSTERRA_UNIT_728X90: 'unit_12345',
     NEXT_PUBLIC_ANALYTICS_ID: 'false',
   });
-  assert.equal(cfg.allowIndexing, false);
-  assert.equal(cfg.adsterra.enabled, false);
-  assert.equal(cfg.adsterra.units['728x90'].configured, false);
-  assert.equal(cfg.analyticsId, null);
+  assert.equal(offCfg.allowIndexing, false);
+  assert.equal(offCfg.adsterra.enabled, false);
+  assert.equal(offCfg.adsterra.units['728x90'].configured, false);
+  assert.equal(offCfg.adsterra.standaloneEnabled, false);
+  assert.equal(offCfg.analyticsId, null);
+
+  const onCfg = buildSiteConfig({
+    NEXT_PUBLIC_ADSTERRA_ENABLED: 'true',
+  });
+  assert.equal(onCfg.adsterra.enabled, true);
+  assert.equal(onCfg.adsterra.standaloneEnabled, true);
+  assert.equal(onCfg.adsterra.standaloneUnitsCount, 2);
+  assert.equal(onCfg.adsterra.units['728x90'].configured, true);
+  assert.equal(onCfg.adsterra.units['728x90'].src, 'https://bicea.org/22/0584492c4d5d0745426711554f7bac00');
+  assert.equal(onCfg.adsterra.units['320x50'].src, 'https://bicea.org/22/052f61dfedb74a629c14b29aa4935a73');
+  assert.equal(onCfg.adsterra.units['300x250'].src, 'https://bicea.org/22/74fcf3922b132719cfe0afd5c37a1739');
+  assert.equal(onCfg.adsterra.units['468x60'].src, 'https://bicea.org/22/adcba2ffa257c6a57adcb532e7ab9f5f');
+  assert.equal(onCfg.adsterra.units['160x300'].src, 'https://bicea.org/22/37e922a90beba6bfb8aca594e3ec028f');
+  assert.equal(onCfg.adsterra.units['160x600'].src, 'https://bicea.org/22/ade0c2c44fc9e9659bc2b41b7cc10219');
+  assert.equal(onCfg.adsterra.units.native.src, 'https://bicea.org/21/6f99048a51a298f59303eda1d029eace');
+});
+
+test('Adsterra supplied snippets, slot-width selector, and isolated frame HTML stay exact and overflow-free', () => {
+  // Exact standalone unit URLs preserved
+  assert.equal(ADSTERRA_STANDALONE_UNITS.length, 2);
+  assert.equal(ADSTERRA_STANDALONE_UNITS[0].src, 'https://bicea.org/14/048d613f7856ec040b72b9635c2455be');
+  assert.equal(ADSTERRA_STANDALONE_UNITS[1].src, 'https://afders.org/1/a7c5bf03820a3c80ddc40e7fc5407ceb');
+  assert.equal(ADSTERRA_NATIVE_UNIT.containerId, 'container-6f99048a51a298f59303eda1d029eace');
+
+  // Actual slot width selection (never wider than available width)
+  assert.equal(selectAdFormatForWidth('horizontal', 1104), '728x90');
+  assert.equal(selectAdFormatForWidth('horizontal', 728), '728x90');
+  assert.equal(selectAdFormatForWidth('horizontal', 727), '468x60');
+  assert.equal(selectAdFormatForWidth('horizontal', 720), '468x60');
+  assert.equal(selectAdFormatForWidth('horizontal', 468), '468x60');
+  assert.equal(selectAdFormatForWidth('horizontal', 467), '320x50');
+  assert.equal(selectAdFormatForWidth('horizontal', 328), '320x50');
+  assert.equal(selectAdFormatForWidth('horizontal', 320), '320x50');
+  assert.equal(selectAdFormatForWidth('horizontal', 310), '300x250');
+  assert.equal(selectAdFormatForWidth('horizontal', 0), null);
+
+  assert.equal(selectAdFormatForWidth('in-content', 328), '300x250');
+  assert.equal(selectAdFormatForWidth('in-content', 300), '300x250');
+  assert.equal(selectAdFormatForWidth('in-content', 200), '160x300');
+  assert.equal(selectAdFormatForWidth('in-content', 120), null);
+
+  assert.equal(selectAdFormatForWidth('sidebar-tall', 180), '160x600');
+  assert.equal(selectAdFormatForWidth('sidebar-tall', 0), null);
+  assert.equal(selectAdFormatForWidth('sidebar-short', 180), '160x300');
+  assert.equal(selectAdFormatForWidth('sidebar-short', 0), null);
+  assert.equal(selectAdFormatForWidth('native', 328), 'native');
+  assert.equal(selectAdFormatForWidth('native', 0), null);
+
+  // Strict allowlist check
+  assert.equal(isAllowedDisplayFormat('728x90'), true);
+  assert.equal(isAllowedDisplayFormat('native'), true);
+  assert.equal(isAllowedDisplayFormat('<script>alert(1)</script>'), false);
+
+  // Isolated frame HTML sets atOptions BEFORE publisher script and enforces no-referrer
+  const html728 = buildIsolatedAdFrameHtml('728x90');
+  const atOptsIdx = html728.indexOf('atOptions = {');
+  const scriptIdx = html728.indexOf(ADSTERRA_BANNER_UNITS['728x90'].src);
+  assert.ok(atOptsIdx > 0 && scriptIdx > atOptsIdx);
+  assert.ok(html728.includes('meta name="referrer" content="no-referrer"'));
+  assert.ok(html728.includes('data-cfasync="false"'));
+
+  const htmlNative = buildIsolatedAdFrameHtml('native');
+  assert.ok(htmlNative.includes('fetchpriority="high"'));
+  assert.ok(htmlNative.includes('data-cfasync="false"'));
+  assert.ok(htmlNative.includes(ADSTERRA_NATIVE_UNIT.src));
+  assert.ok(htmlNative.includes(`id="${ADSTERRA_NATIVE_UNIT.containerId}"`));
 });
 
 test('Vercel Preview forces noindex even when NEXT_PUBLIC_ALLOW_INDEXING=true is inherited', () => {

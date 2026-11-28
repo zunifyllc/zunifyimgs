@@ -5,6 +5,8 @@ import { getLocalizedGuides } from '@/lib/guides/content';
 import { buildWebApplicationJsonLd } from '@/lib/seo';
 import { ToolsDirectoryClient } from '@/components/directory/ToolsDirectoryClient';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
+import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
+import { AdsterraStandaloneScripts } from '@/components/ads/AdsterraStandaloneScripts';
 
 interface HomePageViewProps {
   locale: Locale;
@@ -96,7 +98,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
               {entryCards.map((card) => {
                 const Icon = card.icon;
                 return (
-                  /* Native <a> ensures full-document navigation into clean ad-free workspace */
+                  /* Native <a> ensures full-document navigation into clean workspace */
                   <a
                     key={card.slug}
                     href={localePath(locale, `/tools/${card.slug}`)}
@@ -148,7 +150,12 @@ export function HomePageView({ locale }: HomePageViewProps) {
         </div>
       </section>
 
-      {/* Searchable Tools Directory Section */}
+      {/* Placement 1: Horizontal banner below introduction */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <AdsterraSlot placement="horizontal" slotId="home-top" />
+      </div>
+
+      {/* Searchable Tools Directory Section (+ Placement 5 desktop sidebar on wide screens) */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
@@ -168,7 +175,19 @@ export function HomePageView({ locale }: HomePageViewProps) {
           </a>
         </div>
 
-        <ToolsDirectoryClient locale={locale} compactLimit={12} />
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_180px] xl:items-start">
+          <div className="min-w-0">
+            <ToolsDirectoryClient locale={locale} compactLimit={12} />
+          </div>
+          <aside className="hidden xl:block">
+            <div className="sticky top-6">
+              <AdsterraSlot placement="sidebar-tall" slotId="home-sidebar" />
+            </div>
+          </aside>
+        </div>
+
+        {/* Placement 2: Rectangle after first content group */}
+        <AdsterraSlot placement="in-content" slotId="home-after-directory" />
       </section>
 
       {/* How Local Processing Works + Privacy Architecture */}
@@ -207,6 +226,11 @@ export function HomePageView({ locale }: HomePageViewProps) {
           </div>
         </div>
       </section>
+
+      {/* Placement 3: Single native placement between later sections */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <AdsterraSlot placement="native" slotId="home-native" />
+      </div>
 
       {/* Practical Guides Section */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
@@ -253,8 +277,12 @@ export function HomePageView({ locale }: HomePageViewProps) {
             </a>
           ))}
         </div>
+
+        {/* Placement 4: Horizontal banner before footer */}
+        <AdsterraSlot placement="horizontal" slotId="home-bottom" />
       </section>
 
+      <AdsterraStandaloneScripts />
       <ConsentBanner locale={locale} />
     </>
   );

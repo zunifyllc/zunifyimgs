@@ -23,6 +23,7 @@ import {
 import { formatBytesDecimal } from '@/lib/image/signatures';
 import { inspectAndDecodeFile, releaseDecodedSource } from '@/lib/image/pipeline';
 import { CloudUnavailableNotice } from './CloudUnavailableNotice';
+import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
 
 interface MediaLibraryViewProps {
   locale: Locale;
@@ -190,6 +191,9 @@ export function MediaLibraryView({ locale }: MediaLibraryViewProps) {
       {status?.services.allConfigured && status.authenticated && (
         <p className="text-xs text-slate-500 dark:text-slate-400">{acc.imagesSupportedHint}</p>
       )}
+
+      {/* Placement 1: Isolated horizontal banner outside private media grid */}
+      <AdsterraSlot placement="horizontal" slotId="images-top" isolated />
 
       {errorMsg && (
         <div
@@ -372,6 +376,10 @@ export function MediaLibraryView({ locale }: MediaLibraryViewProps) {
           </div>
         </div>
       )}
+      {/* Placements 2–4: Isolated display slots below private image library */}
+      <AdsterraSlot placement="in-content" slotId="images-mid" isolated />
+      <AdsterraSlot placement="native" slotId="images-native" isolated />
+      <AdsterraSlot placement="horizontal" slotId="images-bottom" isolated />
     </div>
   );
 }

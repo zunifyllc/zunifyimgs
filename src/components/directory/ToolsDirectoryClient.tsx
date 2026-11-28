@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath, type Locale } from '@/lib/i18n/types';
@@ -11,9 +11,14 @@ import type { ToolCategory } from '@/lib/tools/types';
 interface ToolsDirectoryClientProps {
   locale: Locale;
   compactLimit?: number;
+  midSlot?: ReactNode;
 }
 
-export function ToolsDirectoryClient({ locale, compactLimit }: ToolsDirectoryClientProps) {
+export function ToolsDirectoryClient({
+  locale,
+  compactLimit,
+  midSlot,
+}: ToolsDirectoryClientProps) {
   const dict = getDictionary(locale);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ToolCategory | 'all'>('all');
@@ -120,34 +125,96 @@ export function ToolsDirectoryClient({ locale, compactLimit }: ToolsDirectoryCli
             </button>
           )}
         </div>
+      ) : midSlot && visible.length > 6 ? (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.slice(0, 6).map((tool) => (
+              /* Native <a> forces full document navigation into clean isolated workspace */
+              <a
+                key={tool.slug}
+                href={localePath(locale, `/tools/${tool.slug}`)}
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-sky-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-400"
+              >
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <span>{dict.directory.categories[tool.category].label}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span className="font-mono">{tool.outputLabel}</span>
+                  </p>
+                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-400">
+                    {tool.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    {tool.description}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-sky-700 dark:border-slate-800 dark:text-sky-400">
+                  <span>{dict.directory.openTool}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </div>
+              </a>
+            ))}
+          </div>
+          {midSlot}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.slice(6).map((tool) => (
+              <a
+                key={tool.slug}
+                href={localePath(locale, `/tools/${tool.slug}`)}
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-sky-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-400"
+              >
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <span>{dict.directory.categories[tool.category].label}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span className="font-mono">{tool.outputLabel}</span>
+                  </p>
+                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-400">
+                    {tool.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    {tool.description}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-sky-700 dark:border-slate-800 dark:text-sky-400">
+                  <span>{dict.directory.openTool}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((tool) => (
-            /* Native <a> forces full document navigation into clean isolated workspace */
-            <a
-              key={tool.slug}
-              href={localePath(locale, `/tools/${tool.slug}`)}
-              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-sky-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-400"
-            >
-              <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  <span>{dict.directory.categories[tool.category].label}</span>
-                  <span aria-hidden="true"> · </span>
-                  <span className="font-mono">{tool.outputLabel}</span>
-                </p>
-                <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-400">
-                  {tool.name}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                  {tool.description}
-                </p>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-sky-700 dark:border-slate-800 dark:text-sky-400">
-                <span>{dict.directory.openTool}</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </div>
-            </a>
-          ))}
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((tool) => (
+              /* Native <a> forces full document navigation into clean isolated workspace */
+              <a
+                key={tool.slug}
+                href={localePath(locale, `/tools/${tool.slug}`)}
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-sky-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-400"
+              >
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <span>{dict.directory.categories[tool.category].label}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span className="font-mono">{tool.outputLabel}</span>
+                  </p>
+                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-400">
+                    {tool.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    {tool.description}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-sky-700 dark:border-slate-800 dark:text-sky-400">
+                  <span>{dict.directory.openTool}</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </div>
+              </a>
+            ))}
+          </div>
+          {midSlot}
         </div>
       )}
     </div>
