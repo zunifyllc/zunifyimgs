@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
 import { mediaAssets, projects } from '@/db/schema';
 import { privateJson, requireAuthenticatedDb } from '@/lib/cloud/http';
+import { RATE_LIMIT_POLICIES } from '@/lib/cloud/rateLimit';
 import {
   createProjectBodySchema,
+  listSortSchema,
   normalizeProjectEditorState,
 } from '@/lib/cloud/validation';
 
@@ -30,11 +32,41 @@ export async function GET(req: NextRequest) {
   if (!guard.ok) return guard.response;
 
   const { user, db } = guard;
-  const rows = await db
-    .select()
-    .from(projects)
-    .where(eq(projects.ownerId, user.id))
-    .orderBy(desc(projects.updatedAt));
+  const searchQuery = (req.nextUrl.searchParams.get('q') ?? '').trim().slice(0, 120);
+  const sortParsed = listSortSchema.safeParse(req.nextUrl.searchParams.get('sort') ?? 'newest');
+  const sort = sortParsed.success ? sortParsed.data : 'newest';
+  const rawLimit = Number.parseInt(req.nextUrl.searchParams.get('limit') ?? '24', 10);
+  const rawOffset = Number.parseInt(req.nextUrl.searchParams.get('offset') ?? '0', 10);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, rawLimit)) : 24;
+  const offset = Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 0;
+
+  const conditions = [eq(projects.ownerId, user.id)];
+  if (searchQuery) {
+    conditions.push(ilike(projects.title, `%${searchQuery}%`));
+  }
+
+  const orderByClause =
+    sort === 'oldest'
+      ? asc(projects.updatedAt)
+      : sort === 'name'
+        ? asc(projects.title)
+        : desc(projects.updatedAt);
+
+  const [countRows, rows] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(projects)
+      .where(and(...conditions)),
+    db
+      .select()
+      .from(projects)
+      .where(and(...conditions))
+      .orderBy(orderByClause)
+      .limit(limit)
+      .offset(offset),
+  ]);
+
+  const total = Number(countRows[0]?.count ?? 0);
 
   const assetIds = Array.from(
     new Set(
@@ -56,6 +88,8 @@ export async function GET(req: NextRequest) {
   }
 
   return privateJson({
+    total,
+    hasMore: offset + rows.length < total,
     projects: rows.map((row) => ({
       id: row.id,
       title: row.title,
@@ -75,7 +109,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const guard = await requireAuthenticatedDb(req, { checkOrigin: true });
+  const guard = await requireAuthenticatedDb(req, {
+    checkOrigin: true,
+    rateLimit: RATE_LIMIT_POLICIES.projectWrite,
+  });
   if (!guard.ok) return guard.response;
 
   const { user, db } = guard;
@@ -100,7 +137,6 @@ export async function POST(req: NextRequest) {
 
   const { title, originalAssetId, watermarkAssetId, editorState, idempotencyKey } = parsed.data;
 
-  // Idempotency check: return existing project if the same save request was retried
   if (idempotencyKey) {
     const [existing] = await db
       .select()
@@ -126,7 +162,6 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Verify referenced assets exist, belong to this exact owner, and are ready
   const requiredAssetIds = watermarkAssetId
     ? Array.from(new Set([originalAssetId, watermarkAssetId]))
     : [originalAssetId];
@@ -194,7 +229,6 @@ export async function POST(req: NextRequest) {
       201
     );
   } catch {
-    // Handle race on duplicate idempotencyKey
     if (idempotencyKey) {
       const [existing] = await db
         .select()

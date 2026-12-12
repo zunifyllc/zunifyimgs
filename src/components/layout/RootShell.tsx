@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Locale } from '@/lib/i18n/types';
 import { SiteHeader } from './SiteHeader';
+import { OfflineBanner } from './OfflineBanner';
 import { SiteFooter } from './SiteFooter';
 import '@/app/globals.css';
 
@@ -36,6 +37,7 @@ export function RootShell({ locale, children }: RootShellProps) {
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
         <div className="flex min-h-screen flex-col">
           <SiteHeader locale={locale} />
+          <OfflineBanner locale={locale} />
           <main id="main-content" className="flex-1">
             {children}
           </main>

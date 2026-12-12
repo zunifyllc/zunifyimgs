@@ -8,6 +8,20 @@
       "when": 1795850810801,
       "tag": "0000_pretty_may_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796667427317,
+      "tag": "0001_lush_psynapse",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796719150910,
+      "tag": "0002_futuristic_daredevil",
+      "breakpoints": true
     }
   ]
 }

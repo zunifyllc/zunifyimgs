@@ -1184,11 +1184,16 @@ export async function processImageExport(
 }
 
 /**
- * Renders the unified Photo Editor cumulative pipeline onto a fresh canvas:
- *   1. Applied geometry steps in exact sequence (Crop, Rotate 90° left/right)
- *   2. Pixel Resize (using cropped & rotated dimensions)
- *   3. Optional preview downscale (strictly omitted during final export)
- *   4. Text and/or Image Watermark (scaled proportionally to final output short edge)
+ * Renders the unified Photo Editor v2 cumulative pipeline onto a fresh canvas:
+ *   1. Applied geometry steps in exact sequence (Crop, Rotate ±90°, Flip H/V)
+ *   2. Custom arbitrary rotation (expand or crop edges, respecting transparency/background)
+ *   3. Pixel Resize
+ *   4. Canvas Expansion / Padding & Background Color / Transparency
+ *   5. Optional preview downscale (strictly omitted during final export)
+ *   6. Tone & Color Adjustments (Brightness, Contrast, Saturation, Grayscale, Sepia, Blur)
+ *   7. Sharpen convolution
+ *   8. Rounded Corners clip (with optional opaque matte when transparentBackground=false)
+ *   9. Text and/or Image Watermark (scaled proportionally to final output short edge)
  */
 export function renderEditorCanvas(
   sourceCanvas: HTMLCanvasElement,
@@ -1208,7 +1213,11 @@ export function renderEditorCanvas(
     ownsWorking = true;
   };
 
-  // 1. Apply cumulative Crop and 90° Rotate steps in exact order
+  const bgColor = snapshot.canvas.backgroundColor || snapshot.exportSettings.backgroundColor || '#ffffff';
+  const keepTransparent =
+    snapshot.canvas.transparentBackground && snapshot.exportSettings.format !== 'image/jpeg';
+
+  // 1. Apply cumulative Crop, 90° Rotate, and Flip H/V steps in exact order
   for (const step of snapshot.geometrySteps) {
     if (step.type === 'crop') {
       const rect = clampCropRect(step.rect, working.width, working.height);
@@ -1242,10 +1251,45 @@ export function renderEditorCanvas(
       ctx.drawImage(working, -working.width / 2, -working.height / 2);
       ctx.restore();
       replaceWorking(c);
+    } else if (step.type === 'flip') {
+      const c = document.createElement('canvas');
+      c.width = working.width;
+      c.height = working.height;
+      const ctx = c.getContext('2d')!;
+      ctx.save();
+      ctx.translate(step.axis === 'h' ? c.width : 0, step.axis === 'v' ? c.height : 0);
+      ctx.scale(step.axis === 'h' ? -1 : 1, step.axis === 'v' ? -1 : 1);
+      ctx.drawImage(working, 0, 0);
+      ctx.restore();
+      replaceWorking(c);
     }
   }
 
-  // 2. Resize (unless rendering geometry-only base for interactive crop overlay)
+  // 2. Custom Rotation (non-destructive angle slider -180..180)
+  if (!options?.geometryOnly && snapshot.customRotation.angle !== 0) {
+    const { outWidth, outHeight } = computeRotatedDimensions(
+      working.width,
+      working.height,
+      snapshot.customRotation.angle,
+      snapshot.customRotation.edgeBehavior
+    );
+    const c = document.createElement('canvas');
+    c.width = outWidth;
+    c.height = outHeight;
+    const ctx = c.getContext('2d')!;
+    if (!keepTransparent) {
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, outWidth, outHeight);
+    }
+    ctx.save();
+    ctx.translate(outWidth / 2, outHeight / 2);
+    ctx.rotate((snapshot.customRotation.angle * Math.PI) / 180);
+    ctx.drawImage(working, -working.width / 2, -working.height / 2);
+    ctx.restore();
+    replaceWorking(c);
+  }
+
+  // 3. Resize (unless rendering geometry-only base for interactive crop overlay)
   if (!options?.geometryOnly && snapshot.resize.enabled) {
     const targetWidth = clampEditorDimension(snapshot.resize.width);
     const targetHeight = clampEditorDimension(snapshot.resize.height);
@@ -1278,7 +1322,37 @@ export function renderEditorCanvas(
     replaceWorking(c);
   }
 
-  // 3. Optional preview downscale (preserves fullRefShortEdge so watermark scale/margins match export)
+  // 4. Canvas expansion / padding & background fill
+  if (!options?.geometryOnly) {
+    const pt = Math.max(0, Math.round(snapshot.canvas.padTop));
+    const pr = Math.max(0, Math.round(snapshot.canvas.padRight));
+    const pb = Math.max(0, Math.round(snapshot.canvas.padBottom));
+    const pl = Math.max(0, Math.round(snapshot.canvas.padLeft));
+    if (pt > 0 || pr > 0 || pb > 0 || pl > 0) {
+      const c = document.createElement('canvas');
+      c.width = working.width + pl + pr;
+      c.height = working.height + pt + pb;
+      const ctx = c.getContext('2d')!;
+      if (!keepTransparent) {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, c.width, c.height);
+      }
+      ctx.drawImage(working, pl, pt);
+      replaceWorking(c);
+    } else if (!keepTransparent && snapshot.canvas.cornerRadius === 0) {
+      // Composite transparent source pixels onto selected matte color when transparency is disabled
+      const c = document.createElement('canvas');
+      c.width = working.width;
+      c.height = working.height;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(working, 0, 0);
+      replaceWorking(c);
+    }
+  }
+
+  // 5. Optional preview downscale (preserves fullRefShortEdge so blur, radius, and watermark match export)
   const fullRefShortEdge = Math.min(working.width, working.height);
   if (
     options?.maxPreviewDim &&
@@ -1297,14 +1371,93 @@ export function renderEditorCanvas(
     replaceWorking(c);
   }
 
-  // 4. Watermarks (Text + optional Image overlay)
+  const currentShortEdge = Math.min(working.width, working.height);
+  const previewScaleRatio = fullRefShortEdge > 0 ? currentShortEdge / fullRefShortEdge : 1;
+
+  // 6. Tone Adjustments (brightness, contrast, saturation, grayscale, sepia, blur)
   if (!options?.geometryOnly) {
+    const adj = snapshot.adjustments;
+    const hasCssFilter =
+      adj.brightness !== 100 ||
+      adj.contrast !== 100 ||
+      adj.saturation !== 100 ||
+      adj.grayscale !== 0 ||
+      adj.sepia !== 0 ||
+      adj.blur > 0;
+
+    if (hasCssFilter) {
+      const c = document.createElement('canvas');
+      c.width = working.width;
+      c.height = working.height;
+      const ctx = c.getContext('2d')!;
+      const blurPx = adj.blur * previewScaleRatio;
+      ctx.filter = [
+        `brightness(${adj.brightness}%)`,
+        `contrast(${adj.contrast}%)`,
+        `saturate(${adj.saturation}%)`,
+        `grayscale(${adj.grayscale}%)`,
+        `sepia(${adj.sepia}%)`,
+        blurPx > 0 ? `blur(${blurPx.toFixed(2)}px)` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      ctx.drawImage(working, 0, 0);
+      ctx.filter = 'none';
+      replaceWorking(c);
+    }
+
+    // 7. Sharpen convolution
+    if (adj.sharpen > 0) {
+      const c = document.createElement('canvas');
+      c.width = working.width;
+      c.height = working.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true })!;
+      ctx.drawImage(working, 0, 0);
+      const imgData = ctx.getImageData(0, 0, c.width, c.height);
+      const sharpened = applySharpenConvolution(imgData.data, c.width, c.height, adj.sharpen);
+      imgData.data.set(sharpened);
+      ctx.putImageData(imgData, 0, 0);
+      replaceWorking(c);
+    }
+
+    // 8. Rounded Corners
+    if (snapshot.canvas.cornerRadius > 0) {
+      const r = Math.min(
+        Math.round(snapshot.canvas.cornerRadius * previewScaleRatio),
+        Math.floor(Math.min(working.width, working.height) / 2)
+      );
+      const c = document.createElement('canvas');
+      c.width = working.width;
+      c.height = working.height;
+      const ctx = c.getContext('2d')!;
+      if (!keepTransparent) {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, c.width, c.height);
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(c.width - r, 0);
+      ctx.quadraticCurveTo(c.width, 0, c.width, r);
+      ctx.lineTo(c.width, c.height - r);
+      ctx.quadraticCurveTo(c.width, c.height, c.width - r, c.height);
+      ctx.lineTo(r, c.height);
+      ctx.quadraticCurveTo(0, c.height, 0, c.height - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(working, 0, 0);
+      ctx.restore();
+      replaceWorking(c);
+    }
+
+    // 9. Watermarks (Text + optional Image overlay)
     const text = snapshot.watermark.text.trim();
     const hasText = text.length > 0;
     const hasImg = Boolean(snapshot.watermark.hasImageOverlay && overlayCanvas);
 
     if (hasText || hasImg) {
-      const currentShortEdge = Math.min(working.width, working.height);
       const c = document.createElement('canvas');
       c.width = working.width;
       c.height = working.height;
@@ -1391,6 +1544,7 @@ export async function exportEditorImage(
   const outputFormat = snapshot.exportSettings.format;
   const fileName = buildEditedFilename(source.file.name, outputFormat);
   const fullCanvas = renderEditorCanvas(source.canvas, snapshot, overlayCanvas);
+  const bgColor = snapshot.canvas.backgroundColor || snapshot.exportSettings.backgroundColor || '#ffffff';
 
   try {
     checkAborted(signal);
@@ -1399,7 +1553,7 @@ export async function exportEditorImage(
       outputFormat,
       snapshot.exportSettings.quality,
       0,
-      snapshot.exportSettings.backgroundColor
+      bgColor
     );
     checkAborted(signal);
 

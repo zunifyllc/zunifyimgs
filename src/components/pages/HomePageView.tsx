@@ -5,8 +5,8 @@ import { getLocalizedGuides } from '@/lib/guides/content';
 import { buildWebApplicationJsonLd } from '@/lib/seo';
 import { ToolsDirectoryClient } from '@/components/directory/ToolsDirectoryClient';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
-import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
-import { AdsterraStandaloneScripts } from '@/components/ads/AdsterraStandaloneScripts';
+import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
+import { OnclickaManager } from '@/components/ads/OnclickaManager';
 
 interface HomePageViewProps {
   locale: Locale;
@@ -150,9 +150,9 @@ export function HomePageView({ locale }: HomePageViewProps) {
         </div>
       </section>
 
-      {/* Placement 1: Horizontal banner below introduction */}
+      {/* Placement 1: Wide horizontal banner below introduction (900x250 desktop / 728x90 tablet / 300x100 mobile) */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <AdsterraSlot placement="horizontal" slotId="home-top" />
+        <OnclickaSlot placement="wide-horizontal" slotId="home-top" fullBleedMobile />
       </div>
 
       {/* Searchable Tools Directory Section (+ Placement 5 desktop sidebar on wide screens) */}
@@ -175,19 +175,19 @@ export function HomePageView({ locale }: HomePageViewProps) {
           </a>
         </div>
 
-        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_180px] xl:items-start">
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
           <div className="min-w-0">
             <ToolsDirectoryClient locale={locale} compactLimit={12} />
           </div>
           <aside className="hidden xl:block">
             <div className="sticky top-6">
-              <AdsterraSlot placement="sidebar-tall" slotId="home-sidebar" />
+              <OnclickaSlot placement="sidebar-wide" slotId="home-sidebar" />
             </div>
           </aside>
         </div>
 
-        {/* Placement 2: Rectangle after first content group */}
-        <AdsterraSlot placement="in-content" slotId="home-after-directory" />
+        {/* Placement 2: In-content rectangle after tool directory (300x250) */}
+        <OnclickaSlot placement="in-content" slotId="home-after-directory" fullBleedMobile />
       </section>
 
       {/* How Local Processing Works + Privacy Architecture */}
@@ -227,9 +227,9 @@ export function HomePageView({ locale }: HomePageViewProps) {
         </div>
       </section>
 
-      {/* Placement 3: Single native placement between later sections */}
+      {/* Placement 3: Leaderboard between content sections (728x90 desktop/tablet) */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <AdsterraSlot placement="native" slotId="home-native" />
+        <OnclickaSlot placement="leaderboard" slotId="home-mid-leaderboard" fullBleedMobile />
       </div>
 
       {/* Practical Guides Section */}
@@ -278,11 +278,11 @@ export function HomePageView({ locale }: HomePageViewProps) {
           ))}
         </div>
 
-        {/* Placement 4: Horizontal banner before footer */}
-        <AdsterraSlot placement="horizontal" slotId="home-bottom" />
+        {/* Placement 4: Compact banner before footer (300x100) */}
+        <OnclickaSlot placement="compact" slotId="home-bottom" fullBleedMobile />
       </section>
 
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
       <ConsentBanner locale={locale} />
     </>
   );

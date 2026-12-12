@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { and, eq, inArray } from 'drizzle-orm';
 import { mediaAssets, projects } from '@/db/schema';
 import { privateJson, requireAuthenticatedDb } from '@/lib/cloud/http';
+import { RATE_LIMIT_POLICIES } from '@/lib/cloud/rateLimit';
 import {
   evaluateRevisionConflict,
   normalizeProjectEditorState,
@@ -89,7 +90,10 @@ export async function GET(req: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(req: NextRequest, context: RouteContext) {
-  const guard = await requireAuthenticatedDb(req, { checkOrigin: true });
+  const guard = await requireAuthenticatedDb(req, {
+    checkOrigin: true,
+    rateLimit: RATE_LIMIT_POLICIES.projectWrite,
+  });
   if (!guard.ok) return guard.response;
 
   const { id } = await context.params;
@@ -225,7 +229,10 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(req: NextRequest, context: RouteContext) {
-  const guard = await requireAuthenticatedDb(req, { checkOrigin: true });
+  const guard = await requireAuthenticatedDb(req, {
+    checkOrigin: true,
+    rateLimit: RATE_LIMIT_POLICIES.projectWrite,
+  });
   if (!guard.ok) return guard.response;
 
   const { id } = await context.params;

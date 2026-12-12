@@ -5,18 +5,19 @@ import { getRelatedTools } from '@/lib/tools/registry';
 import type { LocalizedToolView } from '@/lib/tools/types';
 import { buildToolJsonLd } from '@/lib/seo';
 import { ImageWorkspace } from '@/components/workspace/ImageWorkspace';
-import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
+import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
+import { ToolAccountActions } from '@/components/tools/ToolAccountActions';
 
 interface ToolWorkspacePageViewProps {
   tool: LocalizedToolView;
 }
 
 /**
- * Clean, isolated workspace page.
- * - NEVER loads standalone scripts or third-party scripts in the parent document.
- * - Display placements execute strictly inside isolated sandboxed /ad-frame iframes
- *   without allow-same-origin and with no-referrer policy, positioned outside all
- *   file pickers, preview canvases, crop handles, export controls, and download buttons.
+ * Clean, isolated tool & Photo Editor workspace page.
+ * - NEVER loads publisher manager scripts in the parent document (enforced by strict workspace CSP).
+ * - Display placements render strictly inside isolated /ad-frame iframes positioned
+ *   around the workspace, instructions, and related tools — keeping file selection,
+ *   editing, export, and download controls completely clear and unreachable by ad scripts.
  */
 export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
   const dict = getDictionary(tool.locale);
@@ -45,10 +46,13 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
           <span>{dict.workspace.backToDirectory}</span>
         </a>
 
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
-            {tool.name}
-          </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
+              {tool.name}
+            </h1>
+            <ToolAccountActions locale={tool.locale} toolSlug={tool.slug} />
+          </div>
           <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{dict.workspace.cleanDocumentNotice}</span>
@@ -70,16 +74,26 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
         </p>
       </div>
 
-      {/* Placement 1: Isolated horizontal banner below tool introduction */}
-      <AdsterraSlot placement="horizontal" slotId={`tool-${tool.slug}-top`} isolated />
+      {/* Placement 1: Isolated horizontal banner above workspace (strictly clear of controls) */}
+      <OnclickaSlot
+        placement="wide-horizontal"
+        slotId={`tool-${tool.slug}-top`}
+        isolated
+        fullBleedMobile
+      />
 
       {/* Interactive local workspace (full width, completely clear of all ad frames) */}
       <ImageWorkspace tool={tool} />
 
       {/* Placement 2: Isolated rectangle after workspace */}
-      <AdsterraSlot placement="in-content" slotId={`tool-${tool.slug}-after-workspace`} isolated />
+      <OnclickaSlot
+        placement="in-content"
+        slotId={`tool-${tool.slug}-after-workspace`}
+        isolated
+        fullBleedMobile
+      />
 
-      {/* Format-specific instructions, example, and limitations (+ Placement 5 desktop sidebar) */}
+      {/* Format-specific instructions, example, and limitations (+ Placement 5 isolated desktop sidebar) */}
       <section className="mt-10 border-t border-slate-200 pt-10 dark:border-slate-800">
         <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_180px] xl:items-start">
           <div className="grid gap-6 md:grid-cols-3">
@@ -109,10 +123,10 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
             </div>
           </div>
 
-          {/* Placement 5: Isolated desktop sidebar beside instructions on wide screens */}
+          {/* Placement 5: Isolated desktop sidebar (160x600) beside instructions */}
           <aside className="hidden xl:block">
-            <AdsterraSlot
-              placement="sidebar-short"
+            <OnclickaSlot
+              placement="sidebar-narrow"
               slotId={`tool-${tool.slug}-sidebar`}
               isolated
             />
@@ -120,8 +134,13 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
         </div>
       </section>
 
-      {/* Placement 3: Isolated native placement between instructions and related tools */}
-      <AdsterraSlot placement="native" slotId={`tool-${tool.slug}-native`} isolated />
+      {/* Placement 3: Isolated leaderboard between instructions and related tools */}
+      <OnclickaSlot
+        placement="leaderboard"
+        slotId={`tool-${tool.slug}-mid`}
+        isolated
+        fullBleedMobile
+      />
 
       {/* Related tools */}
       {related.length > 0 && (
@@ -144,8 +163,13 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
         </section>
       )}
 
-      {/* Placement 4: Isolated horizontal banner before footer */}
-      <AdsterraSlot placement="horizontal" slotId={`tool-${tool.slug}-bottom`} isolated />
+      {/* Placement 4: Isolated compact banner before footer */}
+      <OnclickaSlot
+        placement="compact"
+        slotId={`tool-${tool.slug}-bottom`}
+        isolated
+        fullBleedMobile
+      />
     </div>
   );
 }

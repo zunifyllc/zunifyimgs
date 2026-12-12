@@ -4,28 +4,28 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath, type Locale } from '@/lib/i18n/types';
 import { CookiePreferencesClient } from '@/components/consent/CookiePreferencesClient';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
-import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
-import { AdsterraStandaloneScripts } from '@/components/ads/AdsterraStandaloneScripts';
+import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
+import { OnclickaManager } from '@/components/ads/OnclickaManager';
 
 export function AboutPageView({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const isEs = locale === 'es';
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
       <div className="max-w-3xl space-y-4">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.aboutTitle}
         </h1>
         <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'ZunifyImage es una suite de herramientas de imagen todo en uno publicada por Zunify LLC. En modo invitado, puedes convertir, comprimir, redimensionar, recortar, editar y limpiar metadatos directamente en tu navegador sin subir tus archivos. Si eliges crear una cuenta gratuita y hacer clic en Subir o Guardar proyecto, tus imágenes y proyectos editables se guardan en almacenamiento privado vinculado únicamente a tu cuenta.'
-            : 'ZunifyImage is an all-in-one image toolkit published by Zunify LLC. In guest mode, every conversion, compression, resize, crop, edit, and metadata cleanup runs directly inside your browser without uploading your files. When you choose to create an account and explicitly click Upload or Save Project, your original images and editable Photo Editor projects are saved in private cloud storage accessible only to your account.'}
+            ? 'ZunifyImage es una suite de herramientas de imagen todo en uno publicada por Zunify LLC. En modo invitado, puedes convertir, comprimir, redimensionar, recortar, editar y limpiar metadatos directamente en tu navegador sin subir tus archivos. Si eliges crear una cuenta gratuita y hacer clic en Subir o Guardar proyecto, tus imágenes y proyectos editables se guardan en almacenamiento privado cifrado vinculado únicamente a tu cuenta.'
+            : 'ZunifyImage is an all-in-one image toolkit published by Zunify LLC. In guest mode, every conversion, compression, resize, crop, edit, and metadata cleanup runs directly inside your browser without uploading your files. When you choose to create an account and explicitly click Upload or Save Project, your original images and editable Photo Editor projects are saved in private encrypted cloud storage accessible only to your account.'}
         </p>
       </div>
 
-      {/* Placement 1: Horizontal banner below intro */}
-      <AdsterraSlot placement="horizontal" slotId="about-top" />
+      {/* Placement 1: Wide horizontal banner below intro */}
+      <OnclickaSlot placement="wide-horizontal" slotId="about-top" fullBleedMobile />
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-xl font-bold text-slate-950 dark:text-white">
@@ -33,13 +33,13 @@ export function AboutPageView({ locale }: { locale: Locale }) {
         </h2>
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {isEs
-            ? 'El procesamiento de píxeles utiliza las APIs de Canvas del navegador junto con bibliotecas abiertas alojadas en el mismo despliegue: libheif-js (WebAssembly) para HEIC/HEIF, @jsquash/avif (WebAssembly) para AVIF, upng-js para cuantización PNG, exifr para metadatos y JSZip para lotes. Las cuentas opcionales y proyectos guardados usan Neon PostgreSQL, Neon Auth y almacenamiento privado de Uploadthing.'
-            : 'Pixel processing relies on browser Canvas APIs alongside self-hosted open-source libraries served from the same deployment: libheif-js (WebAssembly) for HEIC/HEIF decoding, @jsquash/avif (WebAssembly) for AVIF encoding and fallback decoding, upng-js for PNG palette quantization, exifr for local EXIF/GPS inspection, and JSZip for local batch archive exports. Optional accounts and saved projects use Neon PostgreSQL, Neon Auth, and private Uploadthing storage.'}
+            ? 'El procesamiento de píxeles utiliza las APIs de Canvas del navegador junto con bibliotecas abiertas alojadas en el mismo despliegue: libheif-js (WebAssembly) para HEIC/HEIF, @jsquash/avif (WebAssembly) para AVIF, upng-js para cuantización PNG, exifr para metadatos y JSZip para lotes. Las cuentas opcionales y proyectos guardados usan Neon PostgreSQL, Neon Auth y almacenamiento cifrado en Uploadthing.'
+            : 'Pixel processing relies on browser Canvas APIs alongside self-hosted open-source libraries served from the same deployment: libheif-js (WebAssembly) for HEIC/HEIF decoding, @jsquash/avif (WebAssembly) for AVIF encoding and fallback decoding, upng-js for PNG palette quantization, exifr for local EXIF/GPS inspection, and JSZip for local batch archive exports. Optional accounts and saved projects use Neon PostgreSQL, Neon Auth, and encrypted Uploadthing storage.'}
         </p>
       </section>
 
       {/* Placement 2: Rectangle between body sections */}
-      <AdsterraSlot placement="in-content" slotId="about-mid" />
+      <OnclickaSlot placement="in-content" slotId="about-mid" fullBleedMobile />
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-xl font-bold text-slate-950 dark:text-white">
@@ -47,18 +47,18 @@ export function AboutPageView({ locale }: { locale: Locale }) {
         </h2>
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {isEs
-            ? 'Cada herramienta, el editor de fotos, las páginas de cuenta, Mis imágenes y Mis proyectos se abren como documentos limpios sin acceso de scripts de terceros al DOM ni a tus datos.'
-            : 'Every image tool, the Photo Editor, account pages, My Images, and My Projects open as clean documents with strict isolation so third-party scripts never access the parent document, cookies, or private files.'}
+            ? 'Cada herramienta, el editor de fotos, las páginas de cuenta, Mis imágenes y Mis proyectos se abren como documentos protegidos donde ningún script publicitario puede leer contraseñas, cookies, archivos ni el estado del editor.'
+            : 'Every image tool, the Photo Editor, account pages, My Images, and My Projects open as protected documents where third-party advertising scripts can never read passwords, cookies, image bytes, private URLs, or editor state.'}
         </p>
       </section>
 
-      {/* Placement 3: Native after body */}
-      <AdsterraSlot placement="native" slotId="about-native" />
+      {/* Placement 3: Leaderboard after body */}
+      <OnclickaSlot placement="leaderboard" slotId="about-leaderboard" fullBleedMobile />
 
-      {/* Placement 4: Horizontal banner before footer */}
-      <AdsterraSlot placement="horizontal" slotId="about-bottom" />
+      {/* Placement 4: Compact banner before footer */}
+      <OnclickaSlot placement="compact" slotId="about-bottom" fullBleedMobile />
 
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
       <ConsentBanner locale={locale} />
     </div>
   );
@@ -69,7 +69,7 @@ export function ContactPageView({ locale }: { locale: Locale }) {
   const isEs = locale === 'es';
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
       <div className="max-w-3xl space-y-4">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.contactTitle}
@@ -81,8 +81,8 @@ export function ContactPageView({ locale }: { locale: Locale }) {
         </p>
       </div>
 
-      {/* Placement 1: Horizontal banner below intro */}
-      <AdsterraSlot placement="horizontal" slotId="contact-top" />
+      {/* Placement 1: Wide horizontal banner below intro */}
+      <OnclickaSlot placement="wide-horizontal" slotId="contact-top" fullBleedMobile />
 
       <div className="max-w-3xl rounded-xl border border-slate-200 bg-white p-6 space-y-4 dark:border-slate-800 dark:bg-slate-900">
         <div>
@@ -110,15 +110,15 @@ export function ContactPageView({ locale }: { locale: Locale }) {
       </div>
 
       {/* Placement 2: Rectangle after contact card */}
-      <AdsterraSlot placement="in-content" slotId="contact-mid" />
+      <OnclickaSlot placement="in-content" slotId="contact-mid" fullBleedMobile />
 
-      {/* Placement 3: Native */}
-      <AdsterraSlot placement="native" slotId="contact-native" />
+      {/* Placement 3: Leaderboard */}
+      <OnclickaSlot placement="leaderboard" slotId="contact-leaderboard" fullBleedMobile />
 
-      {/* Placement 4: Horizontal banner before footer */}
-      <AdsterraSlot placement="horizontal" slotId="contact-bottom" />
+      {/* Placement 4: Compact banner before footer */}
+      <OnclickaSlot placement="compact" slotId="contact-bottom" fullBleedMobile />
 
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
       <ConsentBanner locale={locale} />
     </div>
   );
@@ -129,18 +129,18 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
   const isEs = locale === 'es';
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
       <div className="max-w-3xl space-y-3">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.privacyTitle}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {isEs ? 'Última actualización: 27 de noviembre de 2026 · Zunify LLC' : 'Last updated: November 27, 2026 · Zunify LLC'}
+          {isEs ? 'Última actualización: 10 de diciembre de 2026 · Zunify LLC' : 'Last updated: December 10, 2026 · Zunify LLC'}
         </p>
       </div>
 
-      {/* Placement 1: Horizontal banner below intro */}
-      <AdsterraSlot placement="horizontal" slotId="privacy-top" />
+      {/* Placement 1: Wide horizontal banner below intro */}
+      <OnclickaSlot placement="wide-horizontal" slotId="privacy-top" fullBleedMobile />
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
@@ -159,13 +159,13 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'Si creas una cuenta y eliges explícitamente Subir o Guardar proyecto, almacenamos los datos de tu cuenta con Neon Auth, los metadatos de tus imágenes y pasos de edición en Neon PostgreSQL, y los archivos originales privados en Uploadthing con control de acceso privado. Los archivos nunca se suben automáticamente al abrir una foto y solo tu sesión autenticada puede leerlos o eliminarlos.'
-            : 'If you create an account and explicitly click Upload or Save Project, we store your account credentials via Neon Auth, your image metadata and editable project steps in Neon PostgreSQL, and your original image files in private Uploadthing storage. Files are never uploaded automatically when opened in the editor, and private stored assets can only be accessed, updated, or deleted by your authenticated account.'}
+            ? 'Si creas una cuenta y eliges explícitamente Subir o Guardar proyecto, almacenamos los datos de tu cuenta con Neon Auth, los metadatos de tus imágenes y pasos de edición en Neon PostgreSQL, y tus archivos cifrados con AES-256-GCM en el servidor antes de almacenarlos en Uploadthing. Los archivos nunca se suben automáticamente y solo tu sesión autenticada puede descifrarlos, actualizarlos o eliminarlos.'
+            : 'If you create an account and explicitly click Upload or Save Project, we store your account credentials via Neon Auth, your image metadata and editable project steps in Neon PostgreSQL, and your uploaded images encrypted server-side with AES-256-GCM before persisting them to Uploadthing. Files are never uploaded automatically when opened in the editor, and stored assets can only be decrypted, updated, or deleted by your authenticated account.'}
         </p>
       </section>
 
       {/* Placement 2: Rectangle between sections */}
-      <AdsterraSlot placement="in-content" slotId="privacy-mid" />
+      <OnclickaSlot placement="in-content" slotId="privacy-mid" fullBleedMobile />
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
@@ -173,24 +173,24 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'Guardamos localmente tu tema visual (claro/oscuro) y tu elección de cookies en páginas públicas. Si inicias sesión, Neon Auth utiliza cookies de sesión HTTP-only para verificar tu identidad en el servidor.'
-            : 'We store your visual theme (light/dark) and public-page cookie preference locally. If you sign in, Neon Auth sets HTTP-only session cookies so the server can verify your account securely.'}
+            ? 'Guardamos localmente tu tema visual (claro/oscuro) y tu elección de cookies publicitarias. Si inicias sesión, Neon Auth utiliza cookies de sesión HTTP-only para verificar tu identidad en el servidor.'
+            : 'We store your visual theme (light/dark) and advertising consent preference locally. If you sign in, Neon Auth sets HTTP-only session cookies so the server can verify your account securely.'}
         </p>
       </section>
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
-          {isEs ? '4. Aislamiento de espacios de trabajo y anuncios con consentimiento' : '4. Isolated workspaces & consent-gated advertising'}
+          {isEs ? '4. Publicidad de Onclicka con consentimiento y aislamiento estricto' : '4. Consent-gated Onclicka advertising & strict workspace isolation'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'Los anuncios solo se cargan tras tu consentimiento explícito y puedes retirarlo en Preferencias de cookies. En herramientas, el Editor de fotos, páginas de cuenta, Mis proyectos y Mis imágenes, ningún script publicitario puede ejecutarse en el documento principal ni acceder al DOM, cookies, archivos o datos de sesión.'
-            : 'Advertising loads only after your explicit consent and can be withdrawn anytime in Cookie Preferences. On image tools, the Photo Editor, account pages, My Projects, and My Images, display slots run inside sandboxed frames with no access to the parent DOM, cookies, session, or private files.'}
+            ? 'ZunifyImage utiliza anuncios gráficos y de vídeo slider de Onclicka únicamente tras tu consentimiento explícito, que puedes cambiar o retirar en cualquier momento desde Preferencias de cookies. En herramientas, el Editor de fotos, inicio de sesión, panel de cuenta, configuración, Mis proyectos y Mis imágenes, ningún script de Onclicka puede ejecutarse en el documento principal: los anuncios gráficos se cargan únicamente dentro de marcos aislados sin acceso al DOM, contraseñas, cookies, archivos ni estado del editor.'
+            : 'ZunifyImage displays Onclicka banner ads and in-stream slider placements only after your explicit consent, which you can update or withdraw anytime in Cookie Preferences. On image tools, the Photo Editor, sign-in, dashboard, settings, My Projects, and My Images, Onclicka publisher scripts are kept completely out of the sensitive document: display units render only inside isolated frames with zero access to passwords, cookies, account data, image bytes, private URLs, or editor state.'}
         </p>
       </section>
 
-      {/* Placement 3: Native after main sections */}
-      <AdsterraSlot placement="native" slotId="privacy-native" />
+      {/* Placement 3: Leaderboard after main sections */}
+      <OnclickaSlot placement="leaderboard" slotId="privacy-leaderboard" fullBleedMobile />
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
@@ -203,10 +203,10 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
         </p>
       </section>
 
-      {/* Placement 4: Horizontal banner before footer */}
-      <AdsterraSlot placement="horizontal" slotId="privacy-bottom" />
+      {/* Placement 4: Compact banner before footer */}
+      <OnclickaSlot placement="compact" slotId="privacy-bottom" fullBleedMobile />
 
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
       <ConsentBanner locale={locale} />
     </div>
   );
@@ -217,27 +217,27 @@ export function TermsPageView({ locale }: { locale: Locale }) {
   const isEs = locale === 'es';
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
       <div className="max-w-3xl space-y-3">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.termsTitle}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {isEs ? 'Última actualización: 27 de noviembre de 2026 · Zunify LLC' : 'Last updated: November 27, 2026 · Zunify LLC'}
+          {isEs ? 'Última actualización: 10 de diciembre de 2026 · Zunify LLC' : 'Last updated: December 10, 2026 · Zunify LLC'}
         </p>
       </div>
 
-      {/* Placement 1: Horizontal banner below intro */}
-      <AdsterraSlot placement="horizontal" slotId="terms-top" />
+      {/* Placement 1: Wide horizontal banner below intro */}
+      <OnclickaSlot placement="wide-horizontal" slotId="terms-top" fullBleedMobile />
 
       <p className="max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         {isEs
-          ? 'ZunifyImage se ofrece tal cual para procesamiento local de imágenes en el navegador y almacenamiento privado opcional de proyectos cuando creas una cuenta. Conservas todos los derechos sobre los archivos que procesas o guardas. Te recomendamos conservar copias de seguridad de tus originales.'
-          : 'ZunifyImage is provided as-is for local browser image processing and optional private account storage for saved projects. You retain all rights to every file you process or store. Always verify exported files and retain backups of your original masters.'}
+          ? 'ZunifyImage se ofrece tal cual para procesamiento local de imágenes en el navegador y almacenamiento privado cifrado opcional de proyectos cuando creas una cuenta. Conservas todos los derechos sobre los archivos que procesas o guardas. Te recomendamos conservar copias de seguridad de tus originales.'
+          : 'ZunifyImage is provided as-is for local browser image processing and optional private encrypted account storage for saved projects. You retain all rights to every file you process or store. Always verify exported files and retain backups of your original masters.'}
       </p>
 
       {/* Placement 2: Rectangle between body paragraphs */}
-      <AdsterraSlot placement="in-content" slotId="terms-mid" />
+      <OnclickaSlot placement="in-content" slotId="terms-mid" fullBleedMobile />
 
       <p className="max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         {isEs
@@ -245,13 +245,13 @@ export function TermsPageView({ locale }: { locale: Locale }) {
           : 'Tested limits (50 MB locally, 25 MB per cloud upload, and 48 megapixels) are enforced to protect browser and service stability.'}
       </p>
 
-      {/* Placement 3: Native */}
-      <AdsterraSlot placement="native" slotId="terms-native" />
+      {/* Placement 3: Leaderboard */}
+      <OnclickaSlot placement="leaderboard" slotId="terms-leaderboard" fullBleedMobile />
 
-      {/* Placement 4: Horizontal banner before footer */}
-      <AdsterraSlot placement="horizontal" slotId="terms-bottom" />
+      {/* Placement 4: Compact banner before footer */}
+      <OnclickaSlot placement="compact" slotId="terms-bottom" fullBleedMobile />
 
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
       <ConsentBanner locale={locale} />
     </div>
   );
@@ -261,7 +261,7 @@ export function CookiesPageView({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
       {/* Consent controls ALWAYS first; ad placements remain completely dormant until acceptance */}
       <div className="max-w-3xl space-y-4">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
@@ -274,12 +274,12 @@ export function CookiesPageView({ locale }: { locale: Locale }) {
       </div>
 
       {/* Four consent-gated placements dormant until acceptance */}
-      <AdsterraSlot placement="horizontal" slotId="cookies-top" />
-      <AdsterraSlot placement="in-content" slotId="cookies-mid" />
-      <AdsterraSlot placement="native" slotId="cookies-native" />
-      <AdsterraSlot placement="horizontal" slotId="cookies-bottom" />
+      <OnclickaSlot placement="wide-horizontal" slotId="cookies-top" fullBleedMobile />
+      <OnclickaSlot placement="in-content" slotId="cookies-mid" fullBleedMobile />
+      <OnclickaSlot placement="leaderboard" slotId="cookies-leaderboard" fullBleedMobile />
+      <OnclickaSlot placement="compact" slotId="cookies-bottom" fullBleedMobile />
 
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
     </div>
   );
 }

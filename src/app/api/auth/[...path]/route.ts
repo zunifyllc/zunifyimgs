@@ -1,7 +1,12 @@
 import { NextRequest } from 'next/server';
 import { getNeonAuth } from '@/lib/auth/server';
+import {
+  getAuthProxyRateLimitPolicy,
+  isAuthProxyPathAllowed,
+  type AuthProxyMethod,
+} from '@/lib/auth/proxyPolicy';
 import { getCloudServiceStatus } from '@/lib/cloud/env';
-import { privateJson } from '@/lib/cloud/http';
+import { enforceRateLimit, privateJson, verifySameOrigin } from '@/lib/cloud/http';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +19,7 @@ function unconfiguredResponse() {
   return privateJson(
     {
       code: 'AUTH_NOT_CONFIGURED',
-      error: 'Neon Auth is not configured in this environment yet.',
+      error: 'Authentication is temporarily unavailable in this environment.',
       missingVariables: status.missingVariables,
     },
     503
@@ -22,14 +27,43 @@ function unconfiguredResponse() {
 }
 
 async function handle(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
+  method: AuthProxyMethod,
   req: NextRequest,
   context: RouteContext
 ) {
+  const { path } = await context.params;
+  const check = isAuthProxyPathAllowed(method, path);
+  if (!check.allowed) {
+    return privateJson(
+      {
+        code: 'AUTH_ENDPOINT_NOT_ALLOWED',
+        error: 'This authentication endpoint is not enabled.',
+      },
+      404
+    );
+  }
+
+  if (method !== 'GET' && !verifySameOrigin(req)) {
+    return privateJson(
+      {
+        code: 'FORBIDDEN_ORIGIN',
+        error: 'Cross-origin authentication request blocked.',
+      },
+      403
+    );
+  }
+
+  const ratePolicy = getAuthProxyRateLimitPolicy(method, check.normalizedPath);
+  if (ratePolicy) {
+    const limited = await enforceRateLimit(req, ratePolicy);
+    if (limited) return limited;
+  }
+
   const auth = getNeonAuth();
   if (!auth) {
     return unconfiguredResponse();
   }
+
   const handlers = auth.handler();
   const response = await handlers[method](req, context);
   response.headers.set('Cache-Control', 'private, no-store, max-age=0, must-revalidate');

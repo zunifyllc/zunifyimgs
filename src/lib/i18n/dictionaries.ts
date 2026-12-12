@@ -763,21 +763,21 @@ export const dictionaries: Record<Locale, Dictionary> = {
       readingTimeUnit: 'min read',
     },
     consent: {
-      bannerTitle: 'Cookie & ad preferences on public pages',
+      bannerTitle: 'Cookie & ad preferences',
       bannerBody:
-        'ZunifyImage keeps all image editors free of ads and tracking. On public directory and guide pages, optional Adsterra placements only load if you accept.',
+        'Image processing runs locally in your browser with zero file uploads. Optional Onclicka ads only load if you accept, and private workspaces stay strictly isolated from ad scripts.',
       accept: 'Accept',
       decline: 'Decline',
       manage: 'Preferences',
       currentStatusLabel: 'Current preference',
-      statusAccepted: 'Accepted (optional ads permitted on eligible public pages)',
+      statusAccepted: 'Accepted (optional Onclicka ads permitted)',
       statusDeclined: 'Declined (zero ad or analytics requests)',
       statusUnset: 'Not chosen yet (zero ad or analytics requests)',
       preferencesTitle: 'Cookie & Advertising Preferences',
       preferencesIntro:
-        'Control whether optional advertising scripts may load on eligible public directory and guide pages. Tool workspaces always remain clean documents regardless of this choice.',
+        'Control whether optional Onclicka display and slider ads may load. Your local image processing stays private in your browser, and sensitive account, sign-in, and editor documents keep publisher scripts strictly isolated.',
       workspaceIsolationNote:
-        'All /tools/* workspaces strictly block third-party ad scripts, frames, and analytics regardless of consent.',
+        'All guest image processing runs locally inside your browser; on tools, the Photo Editor, sign-in, and account pages, display slots load exclusively inside isolated frames with zero access to passwords, cookies, image bytes, or editor state.',
       withdrawReloadNote:
         'Declining or withdrawing consent reloads the current page so previously loaded public scripts cannot remain active.',
     },
@@ -1244,21 +1244,21 @@ export const dictionaries: Record<Locale, Dictionary> = {
       readingTimeUnit: 'min de lectura',
     },
     consent: {
-      bannerTitle: 'Preferencias de cookies y anuncios en páginas públicas',
+      bannerTitle: 'Preferencias de cookies y anuncios',
       bannerBody:
-        'ZunifyImage mantiene todos los editores libres de anuncios y rastreadores. En el directorio público y guías, los espacios opcionales de Adsterra solo se cargan si aceptas.',
+        'El procesamiento de imágenes se ejecuta en tu navegador sin subir archivos. Los anuncios opcionales de Onclicka solo se cargan si aceptas, y los espacios privados permanecen aislados de los scripts publicitarios.',
       accept: 'Aceptar',
       decline: 'Rechazar',
       manage: 'Preferencias',
       currentStatusLabel: 'Preferencia actual',
-      statusAccepted: 'Aceptado (anuncios opcionales permitidos en páginas públicas elegibles)',
+      statusAccepted: 'Aceptado (anuncios opcionales de Onclicka permitidos)',
       statusDeclined: 'Rechazado (cero solicitudes de anuncios o analítica)',
       statusUnset: 'Sin elegir (cero solicitudes de anuncios o analítica)',
       preferencesTitle: 'Preferencias de Cookies y Publicidad',
       preferencesIntro:
-        'Controla si los scripts publicitarios opcionales pueden cargarse en el directorio público y guías. Los espacios de herramientas siempre son documentos limpios sin anuncios.',
+        'Controla si los anuncios gráficos y slider opcionales de Onclicka pueden cargarse. Tu procesamiento local permanece privado en tu navegador y las páginas de cuenta, inicio de sesión y editor mantienen aislados los scripts publicitarios.',
       workspaceIsolationNote:
-        'Todas las rutas /es/tools/* y /tools/* bloquean estrictamente scripts y marcos de terceros sin importar esta preferencia.',
+        'Todo el procesamiento local ocurre en tu navegador; en herramientas, el Editor de fotos, inicio de sesión y páginas de cuenta, los espacios publicitarios se cargan exclusivamente en marcos aislados sin acceso a contraseñas, cookies, archivos ni estado del editor.',
       withdrawReloadNote:
         'Rechazar o retirar el consentimiento recarga la página actual para asegurar que ningún script previo permanezca activo.',
     },

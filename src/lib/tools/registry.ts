@@ -1850,6 +1850,11 @@ export function localizeTool(tool: ToolDefinition, locale: Locale): LocalizedToo
   };
 }
 
+export function getLocalizedTool(slug: string, locale: Locale): LocalizedToolView | null {
+  const tool = getToolBySlug(slug);
+  return tool ? localizeTool(tool, locale) : null;
+}
+
 export function getLocalizedTools(locale: Locale): LocalizedToolView[] {
   return TOOL_REGISTRY.map((t) => localizeTool(t, locale));
 }

@@ -24,7 +24,9 @@ const workspaceCsp = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' blob: data:",
   "worker-src 'self' blob:",
-  "frame-src 'self'",
+  buildConfig.ads.adFrameOrigin
+    ? `frame-src 'self' ${buildConfig.ads.adFrameOrigin}`
+    : "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -52,7 +54,6 @@ const privateAppPageHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   allowedDevOrigins: [
@@ -75,13 +76,27 @@ const nextConfig: NextConfig = {
       '/sign-in',
       '/sign-up',
       '/forgot-password',
+      '/reset-password',
+      '/dashboard',
+      '/profile',
+      '/settings',
+      '/settings/security',
       '/projects',
       '/images',
+      '/favorites',
+      '/history',
       '/es/sign-in',
       '/es/sign-up',
       '/es/forgot-password',
+      '/es/reset-password',
+      '/es/dashboard',
+      '/es/profile',
+      '/es/settings',
+      '/es/settings/security',
       '/es/projects',
       '/es/images',
+      '/es/favorites',
+      '/es/history',
     ];
 
     return [
@@ -93,8 +108,11 @@ const nextConfig: NextConfig = {
         source: '/ad-frame',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Referrer-Policy', value: 'no-referrer' },
+          ...(buildConfig.ads.adFrameOrigin &&
+          buildConfig.ads.adFrameOrigin !== buildConfig.canonicalOrigin
+            ? []
+            : [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }]),
+          { key: 'Referrer-Policy', value: 'origin' },
           noIndexHeader,
         ],
       },

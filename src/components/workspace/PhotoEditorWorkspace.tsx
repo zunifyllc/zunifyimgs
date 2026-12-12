@@ -10,7 +10,9 @@ import {
   CopyPlus,
   Crop as CropIcon,
   Download,
-  Grid,
+  FlipHorizontal2,
+  FlipVertical2,
+  Frame,
   Image as ImageIcon,
   Redo2,
   RefreshCw,
@@ -18,6 +20,7 @@ import {
   RotateCw,
   Scaling,
   ShieldCheck,
+  SlidersHorizontal,
   Stamp,
   Trash2,
   Undo2,
@@ -25,6 +28,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { getPhase1Dictionary } from '@/lib/i18n/phase1Dictionary';
 import type { LocalizedToolView } from '@/lib/tools/types';
 import {
   exportEditorImage,
@@ -37,6 +41,7 @@ import {
 } from '@/lib/image/pipeline';
 import {
   applyCropStep,
+  applyFlipStep,
   applyRotateStep,
   buildEditedFilename,
   commitEditorHistory,
@@ -49,10 +54,10 @@ import {
   EDITOR_MAX_DIM,
   EDITOR_MIN_DIM,
   findUnreferencedOverlayIds,
+  hasUnsavedEditorChanges,
   redoEditorHistory,
   replacePresentWithoutHistory,
   serializeEditorSnapshot,
-  snapshotsEqual,
   undoEditorHistory,
   updateResizeDimensions,
   type EditorExportFormat,
@@ -81,7 +86,8 @@ import {
 } from '@/lib/cloud/client';
 import { CloudUnavailableNotice } from '@/components/account/CloudUnavailableNotice';
 import { InlineEditorAuthModal } from '@/components/account/InlineEditorAuthModal';
-import { CropOverlay } from './CropOverlay';
+import { EditorAdjustPanel, EditorCanvasPanel } from './EditorAdjustCanvasPanels';
+import { EditorPreviewStage } from './EditorPreviewStage';
 
 interface PhotoEditorWorkspaceProps {
   tool: LocalizedToolView;
@@ -171,11 +177,13 @@ export function PhotoEditorWorkspace({
   const dict = getDictionary(tool.locale);
   const w = dict.workspace;
   const ed = w.editor;
+  const ed2 = getPhase1Dictionary(tool.locale).editorV2;
 
   const [source, setSource] = useState<DecodedSourceImage | null>(null);
   const [history, setHistory] = useState<EditorHistoryState>(() =>
     createEditorHistory(createInitialEditorSnapshot(1200, 800, false, 'image/webp'))
   );
+  const [baselineSnapshot, setBaselineSnapshot] = useState<EditorSnapshot | null>(null);
   const [activeTab, setActiveTab] = useState<EditorTab>('crop');
 
   // Pending crop selection in current post-geometry pixel coordinates
@@ -201,8 +209,13 @@ export function PhotoEditorWorkspace({
   const [loadingCloudLabel, setLoadingCloudLabel] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [showCheckerboard, setShowCheckerboard] = useState<boolean>(true);
   const [dragActive, setDragActive] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [pendingDestructiveAction, setPendingDestructiveAction] = useState<
+    | { type: 'replace-file'; file?: File }
+    | { type: 'exit-handoff' }
+    | null
+  >(null);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [cropBaseUrl, setCropBaseUrl] = useState<string | null>(null);
@@ -259,13 +272,33 @@ export function PhotoEditorWorkspace({
     return computeFinalEditorDimensions(source.width, source.height, snapshot);
   }, [source, snapshot]);
 
+  // Genuine unsaved-changes detector (false when freshly loaded with no edits)
   const isDirty = useMemo(() => {
     if (!source) return false;
-    if (!cloudSession.projectId || !cloudSession.savedSnapshot) return true;
+    const referenceSnapshot = cloudSession.projectId
+      ? cloudSession.savedSnapshot
+      : baselineSnapshot;
     const normalizedTitle = projectTitle.trim() || sanitizeBaseName(source.file.name);
-    if (normalizedTitle !== cloudSession.savedTitle) return true;
-    return !snapshotsEqual(snapshot, cloudSession.savedSnapshot);
-  }, [cloudSession, projectTitle, snapshot, source]);
+    return hasUnsavedEditorChanges({
+      hasSource: Boolean(source),
+      currentSnapshot: snapshot,
+      baselineSnapshot: referenceSnapshot,
+      currentTitle: normalizedTitle,
+      savedTitle: cloudSession.savedTitle,
+      isCloudProject: Boolean(cloudSession.projectId),
+    });
+  }, [baselineSnapshot, cloudSession, projectTitle, snapshot, source]);
+
+  // Register beforeunload ONLY when genuine unsaved edits exist
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 
   const clearExportResult = useCallback(() => {
     if (exportResultRef.current) {
@@ -445,6 +478,7 @@ export function PhotoEditorWorkspace({
             watermarkEntry?.assetId ?? null
           );
           setHistory(createEditorHistory(restoredSnap));
+          setBaselineSnapshot(restoredSnap);
           syncCropAndInputsFromSnapshot(decoded.width, decoded.height, restoredSnap, null);
           setProjectTitle(project.title);
           setCloudSession({
@@ -469,6 +503,7 @@ export function PhotoEditorWorkspace({
             preferredFmt
           );
           setHistory(createEditorHistory(initialSnap));
+          setBaselineSnapshot(initialSnap);
           syncCropAndInputsFromSnapshot(decoded.width, decoded.height, initialSnap, null);
           const defaultTitle = sanitizeBaseName(file.name);
           setProjectTitle(defaultTitle);
@@ -833,6 +868,52 @@ export function PhotoEditorWorkspace({
     setHeightInput(String(nextDims.height));
   };
 
+  const handleFlip = (axis: 'h' | 'v') => {
+    if (!source) return;
+    const nextSnap = applyFlipStep(history.present, axis);
+    flushPendingGesture();
+    clearExportResult();
+    setHistory((prev) => {
+      const next = commitEditorHistory(prev, nextSnap);
+      gcUnreferencedOverlays(next);
+      return next;
+    });
+  };
+
+  const requestReplacePhoto = (file?: File) => {
+    if (isDirty) {
+      setPendingDestructiveAction({ type: 'replace-file', file });
+      return;
+    }
+    if (file) {
+      void loadPhotoFile(file);
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const requestExitHandoff = () => {
+    if (!onExitHandoff) return;
+    if (isDirty) {
+      setPendingDestructiveAction({ type: 'exit-handoff' });
+      return;
+    }
+    onExitHandoff();
+  };
+
+  const confirmDestructiveAction = () => {
+    const action = pendingDestructiveAction;
+    setPendingDestructiveAction(null);
+    if (!action) return;
+    if (action.type === 'exit-handoff') {
+      onExitHandoff?.();
+    } else if (action.file) {
+      void loadPhotoFile(action.file);
+    } else {
+      fileInputRef.current?.click();
+    }
+  };
+
   const handleResizeInputChange = (axis: 'width' | 'height', rawStr: string) => {
     if (axis === 'width') {
       setWidthInput(rawStr);
@@ -1001,8 +1082,18 @@ export function PhotoEditorWorkspace({
             height: currentSource.height,
             hasTransparency: currentSource.hasTransparency,
             previewBlob,
+            idempotencyKey: generateClientId('orig'),
+            onProgress: (pct) => {
+              setSaveStageLabel(`${ed.uploadingAssets} (${pct}%)`);
+            },
           });
           originalAssetId = uploadedOrig.id;
+          // Immediately cache uploaded originalAssetId so if watermark upload or project save fails,
+          // retrying Save Project reuses the already-persisted original without re-uploading it!
+          setCloudSession((prev) => ({
+            ...prev,
+            originalAssetId: uploadedOrig.id,
+          }));
         }
 
         // Upload active image watermark ONLY if active and not yet uploaded to cloud
@@ -1034,6 +1125,10 @@ export function PhotoEditorWorkspace({
                 width: entry.source.width,
                 height: entry.source.height,
                 hasTransparency: entry.source.hasTransparency,
+                idempotencyKey: generateClientId('wm'),
+                onProgress: (pct) => {
+                  setSaveStageLabel(`${ed.uploadingAssets} (${pct}%)`);
+                },
               });
               entry.cloudAssetId = uploadedWm.id;
               watermarkCloudAssetId = uploadedWm.id;
@@ -1100,6 +1195,18 @@ export function PhotoEditorWorkspace({
             setShowAuthModal(true);
             return;
           }
+          if (err.code === 'STORAGE_QUOTA_EXCEEDED') {
+            setErrorMessage(
+              tool.locale === 'es'
+                ? 'Esta subida supera el límite de almacenamiento configurado para tu cuenta.'
+                : 'This upload exceeds your configured account storage limit.'
+            );
+            return;
+          }
+          if (err.code === 'FILE_TOO_LARGE' || err.status === 413) {
+            setErrorMessage(err.message);
+            return;
+          }
           if (err.status === 503) {
             setShowCloudUnavailableInline(true);
             return;
@@ -1121,6 +1228,7 @@ export function PhotoEditorWorkspace({
       history.present,
       isSavingCloud,
       projectTitle,
+      tool.locale,
     ]
   );
 
@@ -1163,8 +1271,10 @@ export function PhotoEditorWorkspace({
 
   const tabs: Array<{ id: EditorTab; label: string; icon: typeof CropIcon }> = [
     { id: 'crop', label: ed.tabCrop, icon: CropIcon },
-    { id: 'rotate', label: ed.tabRotate, icon: RotateCw },
+    { id: 'rotate', label: ed2.tabTransform, icon: RotateCw },
     { id: 'resize', label: ed.tabResize, icon: Scaling },
+    { id: 'adjust', label: ed2.tabAdjust, icon: SlidersHorizontal },
+    { id: 'canvas', label: ed2.tabCanvas, icon: Frame },
     { id: 'watermark', label: ed.tabWatermark, icon: Stamp },
     { id: 'export', label: ed.tabExport, icon: Download },
   ];
@@ -1216,7 +1326,7 @@ export function PhotoEditorWorkspace({
           {onExitHandoff && sourceToolName ? (
             <button
               type="button"
-              onClick={onExitHandoff}
+              onClick={requestExitHandoff}
               data-testid="editor-back-to-tool"
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
@@ -1481,7 +1591,8 @@ export function PhotoEditorWorkspace({
                 </button>
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => requestReplacePhoto()}
+                  data-testid="editor-replace-photo"
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1505,7 +1616,7 @@ export function PhotoEditorWorkspace({
                   onChange={(e) => setProjectTitle(e.target.value)}
                   className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-950 focus:border-sky-600 focus:bg-white dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
-                {cloudSession.projectId && (
+                {(cloudSession.projectId || isDirty) && (
                   <span
                     data-testid="editor-save-status"
                     className={`shrink-0 text-[11px] font-semibold ${
@@ -1555,67 +1666,31 @@ export function PhotoEditorWorkspace({
 
           {/* Main Responsive Workspace: Desktop side-by-side (7/5), Mobile preview above toolbar */}
           <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-            {/* Preview Canvas Pane */}
-            <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:col-span-7">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                  {w.previewTab}
-                  {snapshot.geometrySteps.length > 0 && (
-                    <span className="ml-2 font-mono text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                      ({ed.appliedStepsLabel}: {snapshot.geometrySteps.length})
-                    </span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowCheckerboard((v) => !v)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${
-                    showCheckerboard
-                      ? 'border-sky-600 bg-sky-50 text-sky-800 dark:border-sky-400 dark:bg-sky-950/40 dark:text-sky-300'
-                      : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-400'
-                  }`}
-                >
-                  <Grid className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{w.checkerboard}</span>
-                </button>
-              </div>
+            {/* Upgraded Preview Canvas Pane (Zoom In/Out/Fit, Compare Before/After, Checkerboard, Fullscreen) */}
+            <EditorPreviewStage
+              locale={tool.locale}
+              activeTab={activeTab}
+              sourceFileName={source.file.name}
+              originalPreviewUrl={source.previewUrl}
+              previewUrl={previewUrl}
+              cropBaseUrl={cropBaseUrl}
+              geoWidth={dims.geoWidth}
+              geoHeight={dims.geoHeight}
+              draftCropRect={draftCropRect}
+              cropAspect={cropAspect}
+              appliedStepsCount={snapshot.geometrySteps.length}
+              onChangeCropRect={setDraftCropRect}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+            />
 
-              <div
-                className={`flex min-h-[280px] items-center justify-center overflow-hidden rounded-lg border border-slate-200 p-3 sm:min-h-[420px] dark:border-slate-800 ${
-                  showCheckerboard
-                    ? 'bg-[repeating-conic-gradient(#e2e8f0_0%_25%,#f8fafc_0%_50%)] bg-[length:16px_16px] dark:bg-[repeating-conic-gradient(#1e293b_0%_25%,#0f172a_0%_50%)]'
-                    : 'bg-slate-100 dark:bg-slate-950'
-                }`}
-              >
-                {activeTab === 'crop' && cropBaseUrl ? (
-                  <CropOverlay
-                    imageSrc={cropBaseUrl}
-                    sourceWidth={dims.geoWidth}
-                    sourceHeight={dims.geoHeight}
-                    cropRect={draftCropRect}
-                    aspectRatio={cropAspect}
-                    onChange={setDraftCropRect}
-                  />
-                ) : previewUrl ? (
-                  <img
-                    src={previewUrl}
-                    alt={source.file.name}
-                    data-testid="editor-preview-image"
-                    className="block max-h-[520px] max-w-full object-contain"
-                  />
-                ) : (
-                  <span className="text-xs text-slate-500">{w.processing}</span>
-                )}
-              </div>
-            </div>
-
-            {/* Controls Pane (Right side on desktop, accessible toolbar + panel below preview on mobile) */}
+            {/* Controls Pane (Right side on desktop, accessible 7-tab toolbar + panel below preview on mobile) */}
             <div className="min-w-0 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:col-span-5">
-              {/* Accessible 5-Tab Toolbar */}
+              {/* Accessible 7-Tab Toolbar */}
               <div
                 role="tablist"
                 aria-label={ed.tabsLabel}
-                className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 sm:grid sm:grid-cols-5"
+                className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800"
               >
                 {tabs.map((t) => {
                   const Icon = t.icon;
@@ -1628,14 +1703,14 @@ export function PhotoEditorWorkspace({
                       aria-selected={selected}
                       data-testid={`editor-tab-${t.id}`}
                       onClick={() => handleSwitchTab(t.id)}
-                      className={`flex min-w-max flex-1 shrink-0 flex-col items-center justify-center gap-1 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors sm:min-w-0 sm:px-1.5 ${
+                      className={`flex min-w-max flex-1 shrink-0 flex-col items-center justify-center gap-1 border-b-2 px-2.5 py-2.5 text-[11px] font-semibold transition-colors ${
                         selected
                           ? 'border-sky-700 bg-sky-50/70 text-sky-800 dark:border-sky-400 dark:bg-sky-950/30 dark:text-sky-300'
                           : 'border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="max-w-full whitespace-nowrap sm:truncate">{t.label}</span>
+                      <span className="whitespace-nowrap">{t.label}</span>
                     </button>
                   );
                 })}
@@ -1740,14 +1815,14 @@ export function PhotoEditorWorkspace({
                   </div>
                 )}
 
-                {/* 2. ROTATE TAB */}
+                {/* 2. TRANSFORM TAB (Rotate ±90°, Flip H/V, Custom Angle + Edge Behavior) */}
                 {activeTab === 'rotate' && (
                   <div className="space-y-4">
                     <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                       {ed.rotateHint}
                     </p>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() => handleRotate(-90)}
@@ -1766,6 +1841,111 @@ export function PhotoEditorWorkspace({
                         <RotateCw className="h-4 w-4 text-sky-700 dark:text-sky-400" aria-hidden="true" />
                         <span>{w.rotateRight}</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => handleFlip('h')}
+                        data-testid="editor-flip-horizontal"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-900 hover:border-sky-600 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:border-sky-400"
+                      >
+                        <FlipHorizontal2 className="h-4 w-4 text-sky-700 dark:text-sky-400" aria-hidden="true" />
+                        <span>{ed2.flipHorizontal}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleFlip('v')}
+                        data-testid="editor-flip-vertical"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-900 hover:border-sky-600 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:hover:border-sky-400"
+                      >
+                        <FlipVertical2 className="h-4 w-4 text-sky-700 dark:text-sky-400" aria-hidden="true" />
+                        <span>{ed2.flipVertical}</span>
+                      </button>
+                    </div>
+
+                    {/* Custom Rotation Angle (-180..180) */}
+                    <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <label
+                          htmlFor="editor-custom-angle"
+                          className="font-semibold text-slate-700 dark:text-slate-300"
+                        >
+                          {ed2.customAngleLabel}
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <span
+                            data-testid="editor-custom-angle-readout"
+                            className="font-mono text-slate-600 tabular-nums dark:text-slate-400"
+                          >
+                            {snapshot.customRotation.angle}°
+                          </span>
+                          {snapshot.customRotation.angle !== 0 && (
+                            <button
+                              type="button"
+                              data-testid="editor-reset-angle"
+                              onClick={() =>
+                                commitSnapshot((prev) => ({
+                                  ...prev,
+                                  customRotation: { ...prev.customRotation, angle: 0 },
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                            >
+                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                              <span>{ed2.resetAngle}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <input
+                        id="editor-custom-angle"
+                        data-testid="editor-custom-angle"
+                        type="range"
+                        min={-180}
+                        max={180}
+                        step={1}
+                        value={snapshot.customRotation.angle}
+                        onPointerDown={beginGesture}
+                        onPointerUp={endGesture}
+                        onBlur={endGesture}
+                        onChange={(e) => {
+                          const angle = Number(e.target.value);
+                          updateDuringGesture((prev) => ({
+                            ...prev,
+                            customRotation: { ...prev.customRotation, angle },
+                          }));
+                        }}
+                        className="w-full accent-sky-700 dark:accent-sky-400"
+                      />
+
+                      <div className="space-y-1.5 pt-1">
+                        <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                          {ed2.edgeBehaviorLabel}
+                        </span>
+                        <div className="grid grid-cols-2 gap-2">
+                          {(['expand', 'crop'] as const).map((behavior) => {
+                            const selected = snapshot.customRotation.edgeBehavior === behavior;
+                            return (
+                              <button
+                                key={behavior}
+                                type="button"
+                                data-testid={`editor-rotate-edge-${behavior}`}
+                                onClick={() =>
+                                  commitSnapshot((prev) => ({
+                                    ...prev,
+                                    customRotation: { ...prev.customRotation, edgeBehavior: behavior },
+                                  }))
+                                }
+                                className={`h-9 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${
+                                  selected
+                                    ? 'border-sky-700 bg-sky-700 text-white dark:border-sky-500 dark:bg-sky-500 dark:text-slate-950'
+                                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-sky-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                                }`}
+                              >
+                                {behavior === 'expand' ? ed2.edgeExpand : ed2.edgeCrop}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
 
                     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs tabular-nums dark:border-slate-800 dark:bg-slate-950">
@@ -1874,7 +2054,32 @@ export function PhotoEditorWorkspace({
                   </div>
                 )}
 
-                {/* 4. WATERMARK TAB */}
+                {/* 4. ADJUST TAB (Brightness, Contrast, Saturation, Grayscale, Sepia, Blur, Sharpen + Individual Resets) */}
+                {activeTab === 'adjust' && (
+                  <EditorAdjustPanel
+                    locale={tool.locale}
+                    adjustments={snapshot.adjustments}
+                    beginGesture={beginGesture}
+                    updateDuringGesture={updateDuringGesture}
+                    endGesture={endGesture}
+                    commitSnapshot={commitSnapshot}
+                  />
+                )}
+
+                {/* 5. CANVAS TAB (Rounded Corners, Background Color, Transparent Background, Canvas Expansion) */}
+                {activeTab === 'canvas' && (
+                  <EditorCanvasPanel
+                    locale={tool.locale}
+                    canvas={snapshot.canvas}
+                    exportFormat={snapshot.exportSettings.format}
+                    beginGesture={beginGesture}
+                    updateDuringGesture={updateDuringGesture}
+                    endGesture={endGesture}
+                    commitSnapshot={commitSnapshot}
+                  />
+                )}
+
+                {/* 6. WATERMARK TAB */}
                 {activeTab === 'watermark' && (
                   <div className="space-y-4">
                     <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
@@ -2303,6 +2508,52 @@ export function PhotoEditorWorkspace({
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unsaved Changes Confirmation Modal */}
+      {pendingDestructiveAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="editor-unsaved-modal-title"
+          data-testid="editor-unsaved-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <div className="space-y-1">
+                <h3
+                  id="editor-unsaved-modal-title"
+                  className="text-base font-bold text-slate-950 dark:text-white"
+                >
+                  {ed2.unsavedModalTitle}
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {ed2.unsavedModalBody}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                data-testid="editor-unsaved-stay"
+                onClick={() => setPendingDestructiveAction(null)}
+                className="inline-flex h-9 items-center rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                {ed2.unsavedStayButton}
+              </button>
+              <button
+                type="button"
+                data-testid="editor-unsaved-discard"
+                onClick={confirmDestructiveAction}
+                className="inline-flex h-9 items-center rounded-lg bg-rose-700 px-3.5 text-xs font-semibold text-white hover:bg-rose-800"
+              >
+                {ed2.unsavedDiscardButton}
+              </button>
             </div>
           </div>
         </div>

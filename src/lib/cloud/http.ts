@@ -4,6 +4,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCloudServiceStatus } from '@/lib/cloud/env';
 import { getServerUser, type AuthenticatedUser } from '@/lib/auth/server';
 import { getDb, type DatabaseClient } from '@/db';
+import {
+  buildRateLimitExceededResponse,
+  consumeRateLimit,
+  getClientIp,
+  type RateLimitPolicy,
+} from '@/lib/cloud/rateLimit';
 
 export const PRIVATE_NO_STORE_HEADERS: Record<string, string> = {
   'Cache-Control': 'private, no-store, max-age=0, must-revalidate',
@@ -23,7 +29,6 @@ export function privateJson<T>(data: T, status = 200): NextResponse<T> {
 export function verifySameOrigin(req: NextRequest): boolean {
   const origin = req.headers.get('origin');
   if (!origin) {
-    // Allow non-browser / same-origin fetch when Origin is omitted, unless Sec-Fetch-Site says cross-site.
     const fetchSite = req.headers.get('sec-fetch-site');
     if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'same-site' && fetchSite !== 'none') {
       return false;
@@ -44,13 +49,32 @@ export function verifySameOrigin(req: NextRequest): boolean {
   }
 }
 
+export async function enforceRateLimit(
+  req: NextRequest,
+  policy: RateLimitPolicy,
+  subjectId?: string
+): Promise<NextResponse | null> {
+  const ip = getClientIp(req);
+  const subjectKey = subjectId ? `user:${subjectId}` : `ip:${ip}`;
+  const result = await consumeRateLimit({ policy, subjectKey });
+  if (!result.allowed) {
+    return buildRateLimitExceededResponse(result);
+  }
+  return null;
+}
+
 export type SessionGuardResult =
   | { ok: true; user: AuthenticatedUser; db: DatabaseClient }
   | { ok: false; response: NextResponse };
 
 export async function requireAuthenticatedDb(
   req: NextRequest,
-  options?: { requireStorage?: boolean; checkOrigin?: boolean }
+  options?: {
+    requireStorage?: boolean;
+    requireEncryption?: boolean;
+    checkOrigin?: boolean;
+    rateLimit?: RateLimitPolicy;
+  }
 ): Promise<SessionGuardResult> {
   if (options?.checkOrigin && !verifySameOrigin(req)) {
     return {
@@ -77,6 +101,21 @@ export async function requireAuthenticatedDb(
     };
   }
 
+  if (options?.requireEncryption && !status.encryption) {
+    return {
+      ok: false,
+      response: privateJson(
+        {
+          code: 'ENCRYPTION_NOT_CONFIGURED',
+          error:
+            'Encrypted cloud storage is not configured on the server yet. Guest local editing remains fully available.',
+          missingVariables: status.missingVariables,
+        },
+        503
+      ),
+    };
+  }
+
   const user = await getServerUser();
   if (!user) {
     return {
@@ -86,6 +125,13 @@ export async function requireAuthenticatedDb(
         401
       ),
     };
+  }
+
+  if (options?.rateLimit) {
+    const limited = await enforceRateLimit(req, options.rateLimit, user.id);
+    if (limited) {
+      return { ok: false, response: limited };
+    }
   }
 
   const db = getDb();

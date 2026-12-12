@@ -1,25 +1,66 @@
 import { z } from 'zod';
-import { clampCropRect, type Rect, type WatermarkAnchor } from './geometry';
+import {
+  clampCropRect,
+  computeRotatedDimensions,
+  type Rect,
+  type WatermarkAnchor,
+} from './geometry';
 import { extensionForOutputFormat, sanitizeBaseName } from './signatures';
 
-export type EditorTab = 'crop' | 'rotate' | 'resize' | 'watermark' | 'export';
+export type EditorTab =
+  | 'crop'
+  | 'rotate'
+  | 'resize'
+  | 'adjust'
+  | 'canvas'
+  | 'watermark'
+  | 'export';
 
 export type EditorExportFormat = 'image/jpeg' | 'image/png' | 'image/webp';
 
-export const EDITOR_STATE_SCHEMA_VERSION = 1;
+export const EDITOR_STATE_SCHEMA_VERSION = 2;
 
 export type EditorGeometryStep =
   | { type: 'crop'; rect: Rect }
-  | { type: 'rotate'; delta: 90 | -90 };
+  | { type: 'rotate'; delta: 90 | -90 }
+  | { type: 'flip'; axis: 'h' | 'v' };
+
+export interface EditorCustomRotation {
+  angle: number; // -180..180
+  edgeBehavior: 'expand' | 'crop';
+}
+
+export interface EditorAdjustments {
+  brightness: number; // 20..200 (default 100)
+  contrast: number; // 20..200 (default 100)
+  saturation: number; // 0..200 (default 100)
+  grayscale: number; // 0..100 (default 0)
+  sepia: number; // 0..100 (default 0)
+  blur: number; // 0..20 (default 0)
+  sharpen: number; // 0..100 (default 0)
+}
+
+export interface EditorCanvasSettings {
+  cornerRadius: number; // 0..300
+  padTop: number; // 0..500
+  padRight: number; // 0..500
+  padBottom: number; // 0..500
+  padLeft: number; // 0..500
+  backgroundColor: string;
+  transparentBackground: boolean;
+}
 
 export interface EditorSnapshot {
   geometrySteps: EditorGeometryStep[];
+  customRotation: EditorCustomRotation;
   resize: {
     enabled: boolean;
     width: number;
     height: number;
     lockAspect: boolean;
   };
+  adjustments: EditorAdjustments;
+  canvas: EditorCanvasSettings;
   watermark: {
     text: string;
     color: string;
@@ -47,6 +88,31 @@ export interface EditorHistoryState {
 export const EDITOR_MIN_DIM = 16;
 export const EDITOR_MAX_DIM = 8000;
 const MAX_HISTORY_ENTRIES = 40;
+
+export const DEFAULT_CUSTOM_ROTATION: EditorCustomRotation = {
+  angle: 0,
+  edgeBehavior: 'expand',
+};
+
+export const DEFAULT_EDITOR_ADJUSTMENTS: EditorAdjustments = {
+  brightness: 100,
+  contrast: 100,
+  saturation: 100,
+  grayscale: 0,
+  sepia: 0,
+  blur: 0,
+  sharpen: 0,
+};
+
+export const DEFAULT_EDITOR_CANVAS: EditorCanvasSettings = {
+  cornerRadius: 0,
+  padTop: 0,
+  padRight: 0,
+  padBottom: 0,
+  padLeft: 0,
+  backgroundColor: '#ffffff',
+  transparentBackground: false,
+};
 
 const watermarkAnchorSchema = z.enum([
   'top-left',
@@ -81,16 +147,54 @@ const geometryStepSchema = z.discriminatedUnion('type', [
     type: z.literal('rotate'),
     delta: z.union([z.literal(90), z.literal(-90)]),
   }),
+  z.object({
+    type: z.literal('flip'),
+    axis: z.enum(['h', 'v']),
+  }),
 ]);
 
+const customRotationSchema = z
+  .object({
+    angle: z.number().min(-180).max(180).default(0),
+    edgeBehavior: z.enum(['expand', 'crop']).default('expand'),
+  })
+  .default(DEFAULT_CUSTOM_ROTATION);
+
+const adjustmentsSchema = z
+  .object({
+    brightness: z.number().min(20).max(200).default(100),
+    contrast: z.number().min(20).max(200).default(100),
+    saturation: z.number().min(0).max(200).default(100),
+    grayscale: z.number().min(0).max(100).default(0),
+    sepia: z.number().min(0).max(100).default(0),
+    blur: z.number().min(0).max(20).default(0),
+    sharpen: z.number().min(0).max(100).default(0),
+  })
+  .default(DEFAULT_EDITOR_ADJUSTMENTS);
+
+const canvasSettingsSchema = z
+  .object({
+    cornerRadius: z.number().int().min(0).max(300).default(0),
+    padTop: z.number().int().min(0).max(500).default(0),
+    padRight: z.number().int().min(0).max(500).default(0),
+    padBottom: z.number().int().min(0).max(500).default(0),
+    padLeft: z.number().int().min(0).max(500).default(0),
+    backgroundColor: hexColorSchema,
+    transparentBackground: z.boolean().default(false),
+  })
+  .default(DEFAULT_EDITOR_CANVAS);
+
 export const editorSnapshotSchema = z.object({
-  geometrySteps: z.array(geometryStepSchema).max(100),
+  geometrySteps: z.array(geometryStepSchema).max(150),
+  customRotation: customRotationSchema,
   resize: z.object({
     enabled: z.boolean(),
     width: z.number().int().min(EDITOR_MIN_DIM).max(EDITOR_MAX_DIM),
     height: z.number().int().min(EDITOR_MIN_DIM).max(EDITOR_MAX_DIM),
     lockAspect: z.boolean(),
   }),
+  adjustments: adjustmentsSchema,
+  canvas: canvasSettingsSchema,
   watermark: z.object({
     text: z.string().max(160),
     color: hexColorSchema,
@@ -120,12 +224,19 @@ export function serializeEditorSnapshot(
 ): ValidatedPersistedEditorState {
   const normalized: ValidatedPersistedEditorState = {
     schemaVersion: EDITOR_STATE_SCHEMA_VERSION,
-    geometrySteps: snapshot.geometrySteps.map((step) =>
-      step.type === 'crop'
-        ? { type: 'crop', rect: { ...step.rect } }
-        : { type: 'rotate', delta: step.delta }
-    ),
+    geometrySteps: snapshot.geometrySteps.map((step) => {
+      if (step.type === 'crop') {
+        return { type: 'crop', rect: { ...step.rect } };
+      }
+      if (step.type === 'rotate') {
+        return { type: 'rotate', delta: step.delta };
+      }
+      return { type: 'flip', axis: step.axis };
+    }),
+    customRotation: { ...snapshot.customRotation },
     resize: { ...snapshot.resize },
+    adjustments: { ...snapshot.adjustments },
+    canvas: { ...snapshot.canvas },
     watermark: {
       ...snapshot.watermark,
       hasImageOverlay: Boolean(snapshot.watermark.hasImageOverlay && persistedOverlayAssetId),
@@ -136,6 +247,9 @@ export function serializeEditorSnapshot(
   return persistedEditorStateSchema.parse(normalized);
 }
 
+/**
+ * Backward-compatible deserializer supporting both v1 and v2 persisted snapshots.
+ */
 export function deserializePersistedEditorState(
   raw: unknown,
   fallbackOverlayAssetId: string | null = null
@@ -144,9 +258,16 @@ export function deserializePersistedEditorState(
   const resolvedOverlayId = parsed.watermark.hasImageOverlay
     ? parsed.watermark.overlayAssetId ?? fallbackOverlayAssetId
     : null;
+
   return {
     geometrySteps: parsed.geometrySteps,
+    customRotation: parsed.customRotation,
     resize: parsed.resize,
+    adjustments: parsed.adjustments,
+    canvas: {
+      ...parsed.canvas,
+      backgroundColor: parsed.canvas.backgroundColor || parsed.exportSettings.backgroundColor,
+    },
     watermark: {
       ...parsed.watermark,
       hasImageOverlay: Boolean(parsed.watermark.hasImageOverlay && resolvedOverlayId),
@@ -174,11 +295,17 @@ export function createInitialEditorSnapshot(
 
   return {
     geometrySteps: [],
+    customRotation: { ...DEFAULT_CUSTOM_ROTATION },
     resize: {
       enabled: false,
       width: safeW,
       height: safeH,
       lockAspect: true,
+    },
+    adjustments: { ...DEFAULT_EDITOR_ADJUSTMENTS },
+    canvas: {
+      ...DEFAULT_EDITOR_CANVAS,
+      transparentBackground: hasTransparency,
     },
     watermark: {
       text: '',
@@ -199,8 +326,8 @@ export function createInitialEditorSnapshot(
 }
 
 /**
- * Walks cumulative applied crop and 90-degree rotation steps in exact order
- * to compute the current post-geometry dimensions before resizing.
+ * Walks cumulative applied crop, 90-degree rotation, and flip steps in exact order
+ * to compute the current post-geometry dimensions before custom rotation, resizing, and padding.
  */
 export function computePostGeometryDimensions(
   srcWidth: number,
@@ -220,13 +347,15 @@ export function computePostGeometryDimensions(
       w = h;
       h = prevW;
     }
+    // flip preserves width & height
   }
 
   return { width: w, height: h };
 }
 
 /**
- * Computes the exact final output dimensions that export will produce.
+ * Computes the exact final output dimensions that export will produce,
+ * accounting for geometry steps, custom rotation, resize, and canvas padding.
  */
 export function computeFinalEditorDimensions(
   srcWidth: number,
@@ -234,17 +363,29 @@ export function computeFinalEditorDimensions(
   snapshot: EditorSnapshot
 ): { width: number; height: number; geoWidth: number; geoHeight: number } {
   const geo = computePostGeometryDimensions(srcWidth, srcHeight, snapshot.geometrySteps);
-  if (!snapshot.resize.enabled) {
-    return {
-      width: geo.width,
-      height: geo.height,
-      geoWidth: geo.width,
-      geoHeight: geo.height,
-    };
+
+  let rotW = geo.width;
+  let rotH = geo.height;
+  if (snapshot.customRotation.angle !== 0) {
+    const rotated = computeRotatedDimensions(
+      geo.width,
+      geo.height,
+      snapshot.customRotation.angle,
+      snapshot.customRotation.edgeBehavior
+    );
+    rotW = rotated.outWidth;
+    rotH = rotated.outHeight;
   }
+
+  const baseW = snapshot.resize.enabled ? clampEditorDimension(snapshot.resize.width) : rotW;
+  const baseH = snapshot.resize.enabled ? clampEditorDimension(snapshot.resize.height) : rotH;
+
+  const padH = Math.max(0, Math.round(snapshot.canvas.padLeft)) + Math.max(0, Math.round(snapshot.canvas.padRight));
+  const padV = Math.max(0, Math.round(snapshot.canvas.padTop)) + Math.max(0, Math.round(snapshot.canvas.padBottom));
+
   return {
-    width: clampEditorDimension(snapshot.resize.width),
-    height: clampEditorDimension(snapshot.resize.height),
+    width: baseW + padH,
+    height: baseH + padV,
     geoWidth: geo.width,
     geoHeight: geo.height,
   };
@@ -259,7 +400,6 @@ export function applyCropStep(
   const geo = computePostGeometryDimensions(srcWidth, srcHeight, snapshot.geometrySteps);
   const clamped = clampCropRect(cropRect, geo.width, geo.height);
 
-  // Skip no-op full-frame crop
   if (
     clamped.x === 0 &&
     clamped.y === 0 &&
@@ -306,6 +446,16 @@ export function applyRotateStep(
     ...snapshot,
     geometrySteps: nextSteps,
     resize: nextResize,
+  };
+}
+
+export function applyFlipStep(
+  snapshot: EditorSnapshot,
+  axis: 'h' | 'v'
+): EditorSnapshot {
+  return {
+    ...snapshot,
+    geometrySteps: [...snapshot.geometrySteps, { type: 'flip', axis }],
   };
 }
 
@@ -362,6 +512,35 @@ export function createEditorHistory(initial: EditorSnapshot): EditorHistoryState
 
 export function snapshotsEqual(a: EditorSnapshot, b: EditorSnapshot): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Pure unsaved-changes detector: returns true ONLY when real user modifications exist
+ * relative to the baseline (initial opened photo or last saved cloud snapshot).
+ */
+export function hasUnsavedEditorChanges(params: {
+  hasSource: boolean;
+  currentSnapshot: EditorSnapshot | null;
+  baselineSnapshot: EditorSnapshot | null;
+  currentTitle?: string;
+  savedTitle?: string;
+  isCloudProject?: boolean;
+}): boolean {
+  if (!params.hasSource || !params.currentSnapshot || !params.baselineSnapshot) {
+    return false;
+  }
+  if (!snapshotsEqual(params.currentSnapshot, params.baselineSnapshot)) {
+    return true;
+  }
+  if (
+    params.isCloudProject &&
+    typeof params.currentTitle === 'string' &&
+    typeof params.savedTitle === 'string' &&
+    params.currentTitle.trim() !== params.savedTitle.trim()
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export function commitEditorHistory(

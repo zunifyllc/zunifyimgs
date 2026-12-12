@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
 import { and, eq, inArray } from 'drizzle-orm';
-import { mediaAssets, projects } from '@/db/schema';
+import { mediaAssets, projects, userProfiles } from '@/db/schema';
 import { privateJson, requireAuthenticatedDb } from '@/lib/cloud/http';
+import { RATE_LIMIT_POLICIES } from '@/lib/cloud/rateLimit';
 import {
   evaluateAssetDeletionDependencies,
   uuidSchema,
@@ -67,7 +68,11 @@ export async function GET(req: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(req: NextRequest, context: RouteContext) {
-  const guard = await requireAuthenticatedDb(req, { requireStorage: true, checkOrigin: true });
+  const guard = await requireAuthenticatedDb(req, {
+    requireStorage: true,
+    checkOrigin: true,
+    rateLimit: RATE_LIMIT_POLICIES.assetDelete,
+  });
   if (!guard.ok) return guard.response;
 
   const { id } = await context.params;
@@ -119,6 +124,15 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
         .where(and(eq(projects.ownerId, user.id), inArray(projects.id, blockingIds)));
       deletedProjectIds.push(...blockingIds);
     }
+  }
+
+  try {
+    await db
+      .update(userProfiles)
+      .set({ avatarAssetId: null, updatedAt: new Date() })
+      .where(and(eq(userProfiles.userId, user.id), eq(userProfiles.avatarAssetId, asset.id)));
+  } catch {
+    // Ignore if user_profiles migration has not yet been applied
   }
 
   const deletedRows = await db

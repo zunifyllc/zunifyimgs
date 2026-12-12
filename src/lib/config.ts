@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import {
-  ADSTERRA_BANNER_UNITS,
-  ADSTERRA_NATIVE_UNIT,
-  ADSTERRA_STANDALONE_UNITS,
+  ONCLICKA_BANNER_UNITS,
+  ONCLICKA_PUBLISHER,
   type AdDisplayFormatKey,
 } from './ads/units';
 
@@ -12,8 +11,7 @@ export interface AdUnitSpec {
   format: AdFormatKey;
   width: number;
   height: number;
-  unitId: string | null;
-  src: string | null;
+  bannerId: string | null;
   configured: boolean;
 }
 
@@ -31,11 +29,16 @@ export interface SiteConfig {
   allowIndexing: boolean;
   googleSiteVerification: string | null;
   analyticsId: string | null;
-  adsterra: {
+  ads: {
+    provider: 'Onclicka';
     enabled: boolean;
+    testMode: boolean;
+    publisherId: string;
+    scriptUrl: string;
+    sliderSpotId: string;
+    sliderVastUrl: string;
+    adFrameOrigin: string | null;
     units: Record<AdFormatKey, AdUnitSpec>;
-    standaloneEnabled: boolean;
-    standaloneUnitsCount: number;
   };
   footerCredit: string;
 }
@@ -111,66 +114,49 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
   const analyticsId =
     rawAnalytics && /^[a-zA-Z0-9_-]{3,64}$/.test(rawAnalytics) ? rawAnalytics : null;
 
-  // Single master switch governs all 9 supplied Adsterra publisher units.
-  const enabled = parseStrictBoolean(env.NEXT_PUBLIC_ADSTERRA_ENABLED);
+  // Master switch for Onclicka publisher units.
+  // Supports canonical NEXT_PUBLIC_ONCLICKA_ENABLED; also honors legacy NEXT_PUBLIC_ADSTERRA_ENABLED
+  // when NEXT_PUBLIC_ONCLICKA_ENABLED is unset so existing Vercel Production toggles activate cleanly.
+  const hasExplicitOnclicka =
+    typeof env.NEXT_PUBLIC_ONCLICKA_ENABLED === 'string' &&
+    env.NEXT_PUBLIC_ONCLICKA_ENABLED.trim().length > 0;
+  const testMode = parseStrictBoolean(env.NEXT_PUBLIC_AD_TEST_MODE);
+  const enabled =
+    testMode ||
+    (hasExplicitOnclicka
+      ? parseStrictBoolean(env.NEXT_PUBLIC_ONCLICKA_ENABLED)
+      : parseStrictBoolean(env.NEXT_PUBLIC_ADSTERRA_ENABLED));
+
+  // Optional owner-controlled cross-origin host for isolated /ad-frame embeds (e.g. https://ads.zunifyimage.zunify.site).
+  // Allows private/workspace pages to maintain cross-origin DOM/cookie isolation while sending a real Referer.
+  const rawAdFrameOrigin = parseOptionalString(env.NEXT_PUBLIC_AD_FRAME_ORIGIN);
+  let adFrameOrigin: string | null = null;
+  if (rawAdFrameOrigin) {
+    const parsedAdOrigin = optionalUrlSchema.safeParse(rawAdFrameOrigin);
+    if (parsedAdOrigin.success && parsedAdOrigin.data.startsWith('https://')) {
+      try {
+        adFrameOrigin = new URL(parsedAdOrigin.data).origin;
+      } catch {
+        adFrameOrigin = null;
+      }
+    }
+  }
+
+  const buildUnitSpec = (format: AdFormatKey): AdUnitSpec => ({
+    format,
+    width: ONCLICKA_BANNER_UNITS[format].width,
+    height: ONCLICKA_BANNER_UNITS[format].height,
+    bannerId: enabled ? ONCLICKA_BANNER_UNITS[format].bannerId : null,
+    configured: enabled,
+  });
 
   const units: Record<AdFormatKey, AdUnitSpec> = {
-    '728x90': {
-      format: '728x90',
-      width: ADSTERRA_BANNER_UNITS['728x90'].width,
-      height: ADSTERRA_BANNER_UNITS['728x90'].height,
-      unitId: enabled ? ADSTERRA_BANNER_UNITS['728x90'].key : null,
-      src: enabled ? ADSTERRA_BANNER_UNITS['728x90'].src : null,
-      configured: enabled,
-    },
-    '468x60': {
-      format: '468x60',
-      width: ADSTERRA_BANNER_UNITS['468x60'].width,
-      height: ADSTERRA_BANNER_UNITS['468x60'].height,
-      unitId: enabled ? ADSTERRA_BANNER_UNITS['468x60'].key : null,
-      src: enabled ? ADSTERRA_BANNER_UNITS['468x60'].src : null,
-      configured: enabled,
-    },
-    '320x50': {
-      format: '320x50',
-      width: ADSTERRA_BANNER_UNITS['320x50'].width,
-      height: ADSTERRA_BANNER_UNITS['320x50'].height,
-      unitId: enabled ? ADSTERRA_BANNER_UNITS['320x50'].key : null,
-      src: enabled ? ADSTERRA_BANNER_UNITS['320x50'].src : null,
-      configured: enabled,
-    },
-    '300x250': {
-      format: '300x250',
-      width: ADSTERRA_BANNER_UNITS['300x250'].width,
-      height: ADSTERRA_BANNER_UNITS['300x250'].height,
-      unitId: enabled ? ADSTERRA_BANNER_UNITS['300x250'].key : null,
-      src: enabled ? ADSTERRA_BANNER_UNITS['300x250'].src : null,
-      configured: enabled,
-    },
-    '160x300': {
-      format: '160x300',
-      width: ADSTERRA_BANNER_UNITS['160x300'].width,
-      height: ADSTERRA_BANNER_UNITS['160x300'].height,
-      unitId: enabled ? ADSTERRA_BANNER_UNITS['160x300'].key : null,
-      src: enabled ? ADSTERRA_BANNER_UNITS['160x300'].src : null,
-      configured: enabled,
-    },
-    '160x600': {
-      format: '160x600',
-      width: ADSTERRA_BANNER_UNITS['160x600'].width,
-      height: ADSTERRA_BANNER_UNITS['160x600'].height,
-      unitId: enabled ? ADSTERRA_BANNER_UNITS['160x600'].key : null,
-      src: enabled ? ADSTERRA_BANNER_UNITS['160x600'].src : null,
-      configured: enabled,
-    },
-    native: {
-      format: 'native',
-      width: 0,
-      height: 0,
-      unitId: enabled ? ADSTERRA_NATIVE_UNIT.key : null,
-      src: enabled ? ADSTERRA_NATIVE_UNIT.src : null,
-      configured: enabled,
-    },
+    '900x250': buildUnitSpec('900x250'),
+    '728x90': buildUnitSpec('728x90'),
+    '300x250': buildUnitSpec('300x250'),
+    '300x100': buildUnitSpec('300x100'),
+    '300x600': buildUnitSpec('300x600'),
+    '160x600': buildUnitSpec('160x600'),
   };
 
   return {
@@ -185,11 +171,16 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
     allowIndexing,
     googleSiteVerification,
     analyticsId,
-    adsterra: {
+    ads: {
+      provider: ONCLICKA_PUBLISHER.providerName,
       enabled,
+      testMode,
+      publisherId: ONCLICKA_PUBLISHER.publisherId,
+      scriptUrl: ONCLICKA_PUBLISHER.adManagerScriptUrl,
+      sliderSpotId: ONCLICKA_PUBLISHER.sliderSpotId,
+      sliderVastUrl: ONCLICKA_PUBLISHER.sliderVastUrl,
+      adFrameOrigin,
       units,
-      standaloneEnabled: enabled,
-      standaloneUnitsCount: enabled ? ADSTERRA_STANDALONE_UNITS.length : 0,
     },
     footerCredit:
       '© 2026 ZunifyImage. | Develop By Naira Mustafa & M. Umar Efandi | Powered By Zunify LLC',
@@ -203,5 +194,8 @@ export const siteConfig: SiteConfig = buildSiteConfig({
   NEXT_PUBLIC_ALLOW_INDEXING: process.env.NEXT_PUBLIC_ALLOW_INDEXING,
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   NEXT_PUBLIC_ANALYTICS_ID: process.env.NEXT_PUBLIC_ANALYTICS_ID,
+  NEXT_PUBLIC_ONCLICKA_ENABLED: process.env.NEXT_PUBLIC_ONCLICKA_ENABLED,
   NEXT_PUBLIC_ADSTERRA_ENABLED: process.env.NEXT_PUBLIC_ADSTERRA_ENABLED,
+  NEXT_PUBLIC_AD_TEST_MODE: process.env.NEXT_PUBLIC_AD_TEST_MODE,
+  NEXT_PUBLIC_AD_FRAME_ORIGIN: process.env.NEXT_PUBLIC_AD_FRAME_ORIGIN,
 });

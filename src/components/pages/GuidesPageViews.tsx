@@ -3,8 +3,8 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath, type Locale } from '@/lib/i18n/types';
 import { getLocalizedGuides, type GuideDefinition } from '@/lib/guides/content';
 import { buildGuideJsonLd } from '@/lib/seo';
-import { AdsterraSlot } from '@/components/ads/AdsterraSlot';
-import { AdsterraStandaloneScripts } from '@/components/ads/AdsterraStandaloneScripts';
+import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
+import { OnclickaManager } from '@/components/ads/OnclickaManager';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
 
 export function GuidesIndexPageView({ locale }: { locale: Locale }) {
@@ -68,36 +68,36 @@ export function GuidesIndexPageView({ locale }: { locale: Locale }) {
         </p>
       </div>
 
-      {/* Placement 1: Horizontal banner below introduction */}
-      <AdsterraSlot placement="horizontal" slotId="guides-index-top" />
+      {/* Placement 1: Wide horizontal banner below introduction */}
+      <OnclickaSlot placement="wide-horizontal" slotId="guides-index-top" fullBleedMobile />
 
       <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_180px] xl:items-start">
         <div className="min-w-0 space-y-6">
           <div className="grid gap-5 md:grid-cols-2">{firstGroup.map(renderCard)}</div>
 
-          {/* Placement 2: Rectangle between guide groups */}
-          <AdsterraSlot placement="in-content" slotId="guides-index-mid" />
+          {/* Placement 2: In-content rectangle between guide groups */}
+          <OnclickaSlot placement="in-content" slotId="guides-index-mid" fullBleedMobile />
 
           {restGroup.length > 0 && (
             <div className="grid gap-5 md:grid-cols-2">{restGroup.map(renderCard)}</div>
           )}
         </div>
 
-        {/* Placement 5: Desktop sidebar on wide screens */}
+        {/* Placement 5: Narrow desktop sidebar (160x600) */}
         <aside className="hidden xl:block">
           <div className="sticky top-6">
-            <AdsterraSlot placement="sidebar-short" slotId="guides-index-sidebar" />
+            <OnclickaSlot placement="sidebar-narrow" slotId="guides-index-sidebar" />
           </div>
         </aside>
       </div>
 
-      {/* Placement 3: Single native placement below guides body */}
-      <AdsterraSlot placement="native" slotId="guides-index-native" />
+      {/* Placement 3: Leaderboard below guides body */}
+      <OnclickaSlot placement="leaderboard" slotId="guides-index-leaderboard" fullBleedMobile />
 
-      {/* Placement 4: Final horizontal banner before footer */}
-      <AdsterraSlot placement="horizontal" slotId="guides-index-bottom" />
+      {/* Placement 4: Compact horizontal banner before footer */}
+      <OnclickaSlot placement="compact" slotId="guides-index-bottom" fullBleedMobile />
 
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
       <ConsentBanner locale={locale} />
     </div>
   );
@@ -163,8 +163,12 @@ export function GuideDetailPageView({
             </p>
           </div>
 
-          {/* Placement 1: Banner below article introduction */}
-          <AdsterraSlot placement="horizontal" slotId={`guide-${guide.slug}-top`} />
+          {/* Placement 1: Leaderboard below article introduction (728x90 / 300x100) */}
+          <OnclickaSlot
+            placement="leaderboard"
+            slotId={`guide-${guide.slug}-top`}
+            fullBleedMobile
+          />
 
           {/* Direct full-document CTA into the matching configured local tool */}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-sky-200 bg-sky-50/70 p-5 dark:border-sky-900 dark:bg-sky-950/30">
@@ -204,8 +208,12 @@ export function GuideDetailPageView({
             </p>
           </section>
 
-          {/* Placement 2: Rectangle between substantive sections */}
-          <AdsterraSlot placement="in-content" slotId={`guide-${guide.slug}-incontent`} />
+          {/* Placement 2: Rectangle between substantive sections (300x250) */}
+          <OnclickaSlot
+            placement="in-content"
+            slotId={`guide-${guide.slug}-incontent`}
+            fullBleedMobile
+          />
 
           {/* Article Sections */}
           {guide.sections.map((section, idx) => (
@@ -224,11 +232,15 @@ export function GuideDetailPageView({
             </section>
           ))}
 
-          {/* Placement 3: Native below article body */}
-          <AdsterraSlot placement="native" slotId={`guide-${guide.slug}-native`} />
+          {/* Placement 3: Compact banner below article body (300x100) */}
+          <OnclickaSlot
+            placement="compact"
+            slotId={`guide-${guide.slug}-after-body`}
+            fullBleedMobile
+          />
         </article>
 
-        {/* Placement 5: Desktop sidebar (160x600) on wide screens */}
+        {/* Placement 5: Narrow desktop sidebar (160x600) beside long article */}
         <aside className="hidden xl:col-span-3 xl:block">
           <div className="sticky top-6 space-y-6">
             <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 dark:border-slate-800 dark:bg-slate-900">
@@ -243,10 +255,17 @@ export function GuideDetailPageView({
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
-            <AdsterraSlot placement="sidebar-tall" slotId={`guide-${guide.slug}-sidebar`} />
+            <OnclickaSlot placement="sidebar-narrow" slotId={`guide-${guide.slug}-sidebar`} />
           </div>
         </aside>
       </div>
+
+      {/* Placement 4: Wide banner before related guides (900x250 on full-width container) */}
+      <OnclickaSlot
+        placement="wide-horizontal"
+        slotId={`guide-${guide.slug}-before-related`}
+        fullBleedMobile
+      />
 
       {/* Related Guides */}
       {relatedGuides.length > 0 && (
@@ -274,10 +293,7 @@ export function GuideDetailPageView({
         </section>
       )}
 
-      {/* Placement 4: Final banner near related guides */}
-      <AdsterraSlot placement="horizontal" slotId={`guide-${guide.slug}-bottom`} />
-
-      <AdsterraStandaloneScripts />
+      <OnclickaManager />
       <ConsentBanner locale={locale} />
     </div>
   );

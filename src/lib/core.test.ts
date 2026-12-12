@@ -111,19 +111,34 @@ test('Adsterra supplied snippets, slot-width selector, and isolated frame HTML s
   assert.equal(isAllowedDisplayFormat('native'), true);
   assert.equal(isAllowedDisplayFormat('<script>alert(1)</script>'), false);
 
-  // Isolated frame HTML sets atOptions BEFORE publisher script and enforces no-referrer
+  // Isolated frame HTML sets atOptions BEFORE publisher script and sends origin referrer
   const html728 = buildIsolatedAdFrameHtml('728x90');
   const atOptsIdx = html728.indexOf('atOptions = {');
   const scriptIdx = html728.indexOf(ADSTERRA_BANNER_UNITS['728x90'].src);
   assert.ok(atOptsIdx > 0 && scriptIdx > atOptsIdx);
-  assert.ok(html728.includes('meta name="referrer" content="no-referrer"'));
+  assert.ok(html728.includes('meta name="referrer" content="origin"'));
+  assert.ok(html728.includes('referrerpolicy="origin"'));
   assert.ok(html728.includes('data-cfasync="false"'));
 
   const htmlNative = buildIsolatedAdFrameHtml('native');
   assert.ok(htmlNative.includes('fetchpriority="high"'));
+  assert.ok(htmlNative.includes('referrerpolicy="origin"'));
   assert.ok(htmlNative.includes('data-cfasync="false"'));
   assert.ok(htmlNative.includes(ADSTERRA_NATIVE_UNIT.src));
   assert.ok(htmlNative.includes(`id="${ADSTERRA_NATIVE_UNIT.containerId}"`));
+
+  // Optional NEXT_PUBLIC_AD_FRAME_ORIGIN accepts only valid https origins
+  const cfgWithAdOrigin = buildSiteConfig({
+    NEXT_PUBLIC_ADSTERRA_ENABLED: 'true',
+    NEXT_PUBLIC_AD_FRAME_ORIGIN: 'https://ads.zunifyimage.zunify.site/custom',
+  });
+  assert.equal(cfgWithAdOrigin.adsterra.adFrameOrigin, 'https://ads.zunifyimage.zunify.site');
+
+  const cfgInvalidAdOrigin = buildSiteConfig({
+    NEXT_PUBLIC_ADSTERRA_ENABLED: 'true',
+    NEXT_PUBLIC_AD_FRAME_ORIGIN: 'http://insecure.example.com',
+  });
+  assert.equal(cfgInvalidAdOrigin.adsterra.adFrameOrigin, null);
 });
 
 test('Vercel Preview forces noindex even when NEXT_PUBLIC_ALLOW_INDEXING=true is inherited', () => {
@@ -788,5 +803,498 @@ test('Cloud persistence serialization, upload validation, revision conflict, and
   // 5) Stored filename sanitization
   assert.equal(sanitizeStoredFilename('foo/bar\\baz\r\n.png'), 'foo-bar-baz-.png');
 });
+
+test('Phase 1 Editor v2: flip, custom rotation, adjustments, canvas padding, v1->v2 compatibility, and unsaved detection', async () => {
+  const {
+    applyFlipStep,
+    commitEditorHistory,
+    computeFinalEditorDimensions,
+    createEditorHistory,
+    createInitialEditorSnapshot,
+    DEFAULT_CUSTOM_ROTATION,
+    DEFAULT_EDITOR_ADJUSTMENTS,
+    DEFAULT_EDITOR_CANVAS,
+    deserializePersistedEditorState,
+    EDITOR_STATE_SCHEMA_VERSION,
+    hasUnsavedEditorChanges,
+    redoEditorHistory,
+    serializeEditorSnapshot,
+    undoEditorHistory,
+  } = await import('./image/editorState');
+
+  assert.equal(EDITOR_STATE_SCHEMA_VERSION, 2);
+
+  const initial = createInitialEditorSnapshot(1000, 600, false, 'image/png');
+  assert.equal(
+    hasUnsavedEditorChanges({
+      hasSource: true,
+      currentSnapshot: initial,
+      baselineSnapshot: initial,
+    }),
+    false
+  );
+
+  let hist = createEditorHistory(initial);
+
+  // Flip H + Flip V
+  hist = commitEditorHistory(hist, applyFlipStep(hist.present, 'h'));
+  hist = commitEditorHistory(hist, applyFlipStep(hist.present, 'v'));
+  assert.equal(hist.present.geometrySteps.length, 2);
+  assert.equal(
+    hasUnsavedEditorChanges({
+      hasSource: true,
+      currentSnapshot: hist.present,
+      baselineSnapshot: initial,
+    }),
+    true
+  );
+
+  // Custom rotation expand vs crop
+  const rotExpand = {
+    ...hist.present,
+    customRotation: { angle: 45, edgeBehavior: 'expand' as const },
+  };
+  const dimsExpanded = computeFinalEditorDimensions(1000, 600, rotExpand);
+  assert.ok(dimsExpanded.width > 1000 && dimsExpanded.height > 600);
+
+  const rotCrop = {
+    ...hist.present,
+    customRotation: { angle: 45, edgeBehavior: 'crop' as const },
+  };
+  const dimsCropped = computeFinalEditorDimensions(1000, 600, rotCrop);
+  assert.equal(dimsCropped.width, 1000);
+  assert.equal(dimsCropped.height, 600);
+
+  // Canvas padding expands final dimensions
+  const padded = {
+    ...hist.present,
+    adjustments: { ...DEFAULT_EDITOR_ADJUSTMENTS, brightness: 120, sharpen: 35, blur: 2 },
+    canvas: {
+      ...DEFAULT_EDITOR_CANVAS,
+      cornerRadius: 24,
+      transparentBackground: false,
+      backgroundColor: '#112233',
+      padTop: 20,
+      padRight: 30,
+      padBottom: 40,
+      padLeft: 10,
+    },
+  };
+  hist = commitEditorHistory(hist, padded);
+  const dimsPadded = computeFinalEditorDimensions(1000, 600, hist.present);
+  assert.equal(dimsPadded.width, 1040);
+  assert.equal(dimsPadded.height, 660);
+
+  // Round-trip v2 serialization
+  const persistedV2 = serializeEditorSnapshot(hist.present);
+  assert.equal(persistedV2.schemaVersion, 2);
+  const restoredV2 = deserializePersistedEditorState(persistedV2);
+  assert.deepEqual(restoredV2, hist.present);
+
+  // Undo & Redo preserve v2 state
+  hist = undoEditorHistory(hist);
+  assert.equal(hist.present.canvas.cornerRadius, 0);
+  hist = redoEditorHistory(hist);
+  assert.equal(hist.present.canvas.cornerRadius, 24);
+  assert.equal(hist.present.adjustments.brightness, 120);
+
+  // Backward compatibility: v1 persisted project deserializes cleanly with v2 defaults
+  const legacyV1 = {
+    schemaVersion: 1 as const,
+    geometrySteps: [{ type: 'rotate' as const, delta: 90 as const }],
+    resize: { enabled: false, width: 600, height: 1000, lockAspect: true },
+    watermark: initial.watermark,
+    exportSettings: initial.exportSettings,
+  };
+  const migrated = deserializePersistedEditorState(legacyV1);
+  assert.deepEqual(migrated.customRotation, DEFAULT_CUSTOM_ROTATION);
+  assert.deepEqual(migrated.adjustments, DEFAULT_EDITOR_ADJUSTMENTS);
+  assert.deepEqual(migrated.canvas, DEFAULT_EDITOR_CANVAS);
+  assert.equal(migrated.geometrySteps.length, 1);
+});
+
+test('Phase 1 security: fixed-window rate limiter and auth proxy allowlist enforce strict boundaries', async () => {
+  const { evaluateFixedWindowRateLimit, RATE_LIMIT_POLICIES } = await import('./cloud/rateLimitLogic');
+  const { getAuthProxyRateLimitPolicy, isAuthProxyPathAllowed } = await import('./auth/proxyPolicy');
+
+  const now = 1_700_000_050_000;
+  const windowStart = 1_700_000_000_000;
+
+  // Allowed up to limit
+  const ok = evaluateFixedWindowRateLimit({
+    currentCount: 4,
+    limit: 5,
+    windowStartMs: windowStart,
+    windowSeconds: 60,
+    nowMs: now,
+  });
+  assert.equal(ok.allowed, true);
+  assert.equal(ok.remaining, 0);
+  assert.equal(ok.retryAfterSeconds, 0);
+
+  // Blocked on limit + 1 with positive Retry-After
+  const blocked = evaluateFixedWindowRateLimit({
+    currentCount: 5,
+    limit: 5,
+    windowStartMs: windowStart,
+    windowSeconds: 60,
+    nowMs: now,
+  });
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.remaining, 0);
+  assert.equal(blocked.retryAfterSeconds, 10);
+
+  // Auth proxy allowlist permits known Neon Auth endpoints & blocks disallowed/traversal paths
+  assert.equal(isAuthProxyPathAllowed('POST', ['sign-in', 'email']).allowed, true);
+  assert.equal(isAuthProxyPathAllowed('GET', ['get-session']).allowed, true);
+  assert.equal(isAuthProxyPathAllowed('POST', ['change-password']).allowed, true);
+  assert.equal(isAuthProxyPathAllowed('POST', ['delete-user']).allowed, true);
+  assert.equal(isAuthProxyPathAllowed('GET', ['sign-in', 'email']).allowed, false);
+  assert.equal(isAuthProxyPathAllowed('POST', ['admin', 'list-users']).allowed, false);
+  assert.equal(isAuthProxyPathAllowed('POST', ['..', 'secret']).allowed, false);
+  assert.equal(isAuthProxyPathAllowed('DELETE', ['session']).allowed, false);
+
+  // Sensitive POST endpoints map to strict rate limit policies
+  assert.equal(
+    getAuthProxyRateLimitPolicy('POST', 'sign-in/email')?.scope,
+    RATE_LIMIT_POLICIES.authSignIn.scope
+  );
+  assert.equal(
+    getAuthProxyRateLimitPolicy('POST', 'delete-user')?.scope,
+    RATE_LIMIT_POLICIES.accountDelete.scope
+  );
+  assert.equal(getAuthProxyRateLimitPolicy('GET', 'get-session'), null);
+});
+
+test('Phase 1 storage cleanup worker: exponential backoff, terminal failure, and active reference guard', async () => {
+  const {
+    clampCleanupBatchSize,
+    CLEANUP_MAX_ATTEMPTS,
+    computeCleanupRetryDelaySeconds,
+    evaluateCleanupJobOutcome,
+    isProviderKeyStillReferenced,
+  } = await import('./storage/cleanupWorkerLogic');
+
+  assert.equal(computeCleanupRetryDelaySeconds(1), 60);
+  assert.equal(computeCleanupRetryDelaySeconds(2), 120);
+  assert.equal(computeCleanupRetryDelaySeconds(3), 240);
+  assert.equal(computeCleanupRetryDelaySeconds(20), 6 * 60 * 60);
+
+  const done = evaluateCleanupJobOutcome({ attemptsAfterRun: 1, succeeded: true, nowMs: 1000 });
+  assert.equal(done.nextStatus, 'completed');
+  assert.equal(done.nextRetryAt, null);
+
+  const retry = evaluateCleanupJobOutcome({ attemptsAfterRun: 2, succeeded: false, nowMs: 1000 });
+  assert.equal(retry.nextStatus, 'pending');
+  assert.ok(retry.nextRetryAt && retry.nextRetryAt.getTime() === 1000 + 120_000);
+
+  const failed = evaluateCleanupJobOutcome({
+    attemptsAfterRun: CLEANUP_MAX_ATTEMPTS,
+    succeeded: false,
+    nowMs: 1000,
+  });
+  assert.equal(failed.nextStatus, 'failed');
+  assert.equal(failed.nextRetryAt, null);
+
+  const activeAssets = [
+    { providerFileKey: 'key-orig-1', previewFileKey: 'key-prev-1' },
+    { providerFileKey: 'key-orig-2', previewFileKey: null },
+  ];
+  assert.equal(isProviderKeyStillReferenced('key-orig-1', activeAssets), true);
+  assert.equal(isProviderKeyStillReferenced('key-prev-1', activeAssets), true);
+  assert.equal(isProviderKeyStillReferenced('key-orphan', activeAssets), false);
+
+  assert.equal(clampCleanupBatchSize(undefined), 25);
+  assert.equal(clampCleanupBatchSize(0), 1);
+  assert.equal(clampCleanupBatchSize(500), 100);
+});
+
+test('Phase 1 validations: avatar constraints, privacy-safe tool slug, account deletion confirmation, and initials', async () => {
+  const {
+    computeInitialsFromName,
+    deleteAccountBodySchema,
+    toolSlugSchema,
+    validateCloudUploadConstraints,
+  } = await import('./cloud/validation');
+
+  // Avatar upload constraints: <= 4MB, <= 2048px, JPEG/PNG/WebP only
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'webp',
+      byteSize: 200 * 1024,
+      purpose: 'avatar',
+      width: 512,
+      height: 512,
+    }).allowed,
+    true
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'svg',
+      byteSize: 2000,
+      purpose: 'avatar',
+    }).code,
+    'UNSUPPORTED_FORMAT'
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'png',
+      byteSize: 5 * 1024 * 1024,
+      purpose: 'avatar',
+      width: 512,
+      height: 512,
+    }).code,
+    'FILE_TOO_LARGE'
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'jpeg',
+      byteSize: 100 * 1024,
+      purpose: 'avatar',
+      width: 4096,
+      height: 1024,
+    }).code,
+    'PIXEL_LIMIT'
+  );
+
+  // Tool slug validation
+  assert.equal(toolSlugSchema.safeParse('image-editor').success, true);
+  assert.equal(toolSlugSchema.safeParse('../etc/passwd').success, false);
+  assert.equal(toolSlugSchema.safeParse('UPPERCASE').success, false);
+
+  // Account deletion requires exact 'DELETE'
+  assert.equal(deleteAccountBodySchema.safeParse({ confirmationText: 'DELETE' }).success, true);
+  assert.equal(deleteAccountBodySchema.safeParse({ confirmationText: 'delete' }).success, false);
+
+  // Avatar initials fallback
+  assert.equal(computeInitialsFromName('Naira Mustafa', 'naira@example.com'), 'NM');
+  assert.equal(computeInitialsFromName('', 'umar@example.com'), 'UM');
+});
+
+test('Phase 2 AES-256-GCM envelope encryption: key validation, opaque filenames, SHA-256 roundtrip, tamper/AAD rejection, and key rotation', async () => {
+  const { createHash, randomBytes } = await import('node:crypto');
+  const {
+    ASSET_ENCRYPTION_VERSION,
+    buildMasterKeyRing,
+    decryptAssetBytes,
+    encryptAssetBytes,
+    ENVELOPE_MAGIC,
+    generateOpaqueStorageFilename,
+    parseMasterKeyMaterial,
+  } = await import('./storage/encryption');
+  const { detectSignature } = await import('./image/signatures');
+
+  // 1) Strict 32-byte key validation (Base64 & Hex)
+  const keyV1Bytes = randomBytes(32);
+  const keyV1Base64 = keyV1Bytes.toString('base64');
+  const keyV2Bytes = randomBytes(32);
+  const keyV2Hex = keyV2Bytes.toString('hex');
+
+  assert.equal(parseMasterKeyMaterial(keyV1Base64).length, 32);
+  assert.equal(parseMasterKeyMaterial(keyV2Hex).length, 32);
+  assert.throws(() => parseMasterKeyMaterial(''), /INVALID_ENCRYPTION_KEY/);
+  assert.throws(() => parseMasterKeyMaterial('short-key'), /INVALID_ENCRYPTION_KEY/);
+  assert.throws(
+    () => parseMasterKeyMaterial(randomBytes(16).toString('base64')),
+    /INVALID_ENCRYPTION_KEY/
+  );
+  assert.throws(
+    () => parseMasterKeyMaterial(Buffer.alloc(32, 0).toString('base64')),
+    /INVALID_ENCRYPTION_KEY/
+  );
+
+  // 2) Opaque provider filename contains zero PII or image extension
+  const opaque1 = generateOpaqueStorageFilename();
+  const opaque2 = generateOpaqueStorageFilename();
+  assert.match(opaque1, /^zimg-[0-9a-f]{32}\.zenc$/);
+  assert.notEqual(opaque1, opaque2);
+
+  // 3) Encrypt real PNG signature + payload bytes
+  const pngHeader = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x04, 0xb0, 0x00, 0x00, 0x03, 0x20,
+    0x08, 0x06, 0x00, 0x00, 0x00,
+  ]);
+  const plaintext = Buffer.concat([pngHeader, randomBytes(1024)]);
+  const originalSha256 = createHash('sha256').update(plaintext).digest('hex');
+  assert.equal(detectSignature(plaintext).format, 'png');
+
+  const ringV1 = buildMasterKeyRing({ activeKeyRaw: keyV1Base64, activeKeyVersion: 'v1' });
+  const ctxA = {
+    assetId: '11111111-1111-4111-8111-111111111111',
+    ownerId: 'user-a-id',
+    variant: 'original' as const,
+  };
+
+  const env1 = encryptAssetBytes(plaintext, ctxA, ringV1);
+  const env2 = encryptAssetBytes(plaintext, ctxA, ringV1);
+
+  assert.equal(env1.encryptionVersion, ASSET_ENCRYPTION_VERSION);
+  assert.equal(env1.keyVersion, 'v1');
+  assert.equal(env1.encryptedByteSize, plaintext.length + ENVELOPE_MAGIC.length);
+  // Unique random per-object nonce & wrapped DEK across encryptions
+  assert.notEqual(env1.encryptionNonce, env2.encryptionNonce);
+  assert.notEqual(env1.wrappedDek, env2.wrappedDek);
+
+  // Raw encrypted bytes MUST NOT decode as PNG or any known image format
+  assert.equal(detectSignature(env1.encryptedPayload).valid, false);
+  assert.equal(
+    Buffer.from(env1.encryptedPayload.subarray(0, ENVELOPE_MAGIC.length)).equals(ENVELOPE_MAGIC),
+    true
+  );
+
+  // Roundtrip decrypt matches original SHA-256 bit-for-bit
+  const decrypted = decryptAssetBytes(env1.encryptedPayload, env1, ctxA, ringV1);
+  assert.equal(createHash('sha256').update(decrypted).digest('hex'), originalSha256);
+
+  // 4) Tamper & Cross-Owner AAD Rejection
+  const tamperedCiphertext = new Uint8Array(env1.encryptedPayload);
+  tamperedCiphertext[tamperedCiphertext.length - 1] ^= 0x01;
+  assert.throws(
+    () => decryptAssetBytes(tamperedCiphertext, env1, ctxA, ringV1),
+    /ASSET_DECRYPTION_FAILED/
+  );
+
+  const badMagic = new Uint8Array(env1.encryptedPayload);
+  badMagic[0] ^= 0xff;
+  assert.throws(() => decryptAssetBytes(badMagic, env1, ctxA, ringV1), /ASSET_DECRYPTION_FAILED/);
+
+  // Wrong ownerId (User B attempting to decrypt User A's object)
+  assert.throws(
+    () => decryptAssetBytes(env1.encryptedPayload, env1, { ...ctxA, ownerId: 'user-b-id' }, ringV1),
+    /ASSET_DECRYPTION_FAILED/
+  );
+
+  // Wrong assetId
+  assert.throws(
+    () =>
+      decryptAssetBytes(
+        env1.encryptedPayload,
+        env1,
+        { ...ctxA, assetId: '22222222-2222-4222-8222-222222222222' },
+        ringV1
+      ),
+    /ASSET_DECRYPTION_FAILED/
+  );
+
+  // Wrong variant ('preview' instead of 'original')
+  assert.throws(
+    () => decryptAssetBytes(env1.encryptedPayload, env1, { ...ctxA, variant: 'preview' }, ringV1),
+    /ASSET_DECRYPTION_FAILED/
+  );
+
+  // 5) Key Rotation: rotate active key to v2 while retaining v1 in legacyKeysJson
+  const rotatedRing = buildMasterKeyRing({
+    activeKeyRaw: keyV2Hex,
+    activeKeyVersion: 'v2',
+    legacyKeysJson: JSON.stringify({ v1: keyV1Base64 }),
+  });
+
+  // Historical v1 object still decrypts seamlessly after rotation
+  const decryptedAfterRotation = decryptAssetBytes(env1.encryptedPayload, env1, ctxA, rotatedRing);
+  assert.equal(createHash('sha256').update(decryptedAfterRotation).digest('hex'), originalSha256);
+
+  // New object encrypts under v2 and decrypts under rotatedRing (but fails under old v1-only ring)
+  const envV2 = encryptAssetBytes(plaintext, ctxA, rotatedRing);
+  assert.equal(envV2.keyVersion, 'v2');
+  assert.equal(
+    createHash('sha256')
+      .update(decryptAssetBytes(envV2.encryptedPayload, envV2, ctxA, rotatedRing))
+      .digest('hex'),
+    originalSha256
+  );
+  assert.throws(
+    () => decryptAssetBytes(envV2.encryptedPayload, envV2, ctxA, ringV1),
+    /ENCRYPTION_KEY_UNAVAILABLE/
+  );
+});
+
+test('Phase 2 storage usage calculation & runtime upload limits never invent quotas', async () => {
+  const { computeStorageUsageSummary, validateCloudUploadConstraints } = await import(
+    './cloud/validation'
+  );
+
+  const rows = [
+    { purpose: 'original', byteSize: 100000, encryptedByteSize: 100008, previewEncryptedByteSize: 12008 },
+    { purpose: 'watermark', byteSize: 20000, encryptedByteSize: 20008, previewEncryptedByteSize: null },
+    { purpose: 'avatar', byteSize: 30000, encryptedByteSize: 30008, previewEncryptedByteSize: null },
+  ];
+
+  // Without configured quota -> configuredQuotaBytes & availableBytes MUST stay null
+  const noQuota = computeStorageUsageSummary(rows, null);
+  assert.equal(noQuota.totalStoredImages, 3);
+  assert.equal(noQuota.originalCount, 1);
+  assert.equal(noQuota.watermarkCount, 1);
+  assert.equal(noQuota.avatarCount, 1);
+  assert.equal(noQuota.plaintextBytesTotal, 150000);
+  assert.equal(noQuota.previewBytes, 12008);
+  assert.equal(noQuota.encryptedBytesTotal, 162032);
+  assert.equal(noQuota.encryptionOverheadBytes, 24);
+  assert.equal(noQuota.configuredQuotaBytes, null);
+  assert.equal(noQuota.availableBytes, null);
+
+  // With explicit configured quota -> computes exact remaining bytes
+  const withQuota = computeStorageUsageSummary(rows, 500000);
+  assert.equal(withQuota.configuredQuotaBytes, 500000);
+  assert.equal(withQuota.availableBytes, 500000 - 162032);
+
+  // Runtime Vercel 4 MB upload ceiling check
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'jpeg',
+      byteSize: 4 * 1024 * 1024 + 1,
+      purpose: 'original',
+      maxFileBytes: 4 * 1024 * 1024,
+    }).code,
+    'FILE_TOO_LARGE'
+  );
+  assert.equal(
+    validateCloudUploadConstraints({
+      detectedFormat: 'jpeg',
+      byteSize: 3 * 1024 * 1024,
+      purpose: 'original',
+      maxFileBytes: 4 * 1024 * 1024,
+    }).allowed,
+    true
+  );
+});
+
+test('Phase 2 Vercel Cron schedule & incremental Drizzle migration stay non-destructive and plan-compatible', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+
+  const vercelJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8')) as {
+    crons?: Array<{ path: string; schedule: string }>;
+  };
+  assert.ok(Array.isArray(vercelJson.crons) && vercelJson.crons.length === 1);
+  assert.equal(vercelJson.crons[0].path, '/api/cron/cleanup-storage');
+  // Daily cron (compatible with Vercel Hobby + Pro + Enterprise)
+  assert.equal(vercelJson.crons[0].schedule, '0 3 * * *');
+
+  // Verify incremental Phase 2 migration touches only media_assets additively and never drops tables
+  const drizzleDir = path.resolve(process.cwd(), 'drizzle');
+  const migrationFiles = fs.readdirSync(drizzleDir).filter((f) => f.endsWith('.sql')).sort();
+  assert.ok(migrationFiles.some((f) => f.startsWith('0000_')));
+  assert.ok(migrationFiles.some((f) => f.startsWith('0001_')));
+  const m1 = migrationFiles.find((f) => f.startsWith('0001_'));
+  assert.ok(m1, 'Expected incremental 0001 migration SQL');
+  const m1Sql = fs.readFileSync(path.join(drizzleDir, m1!), 'utf8');
+  assert.ok(
+    m1Sql.includes(
+      'CONSTRAINT "user_profiles_avatar_asset_owner_fk" FOREIGN KEY ("avatar_asset_id","user_id") REFERENCES "public"."media_assets"("id","owner_id") ON DELETE restrict'
+    ),
+    'Composite FK (avatar_asset_id, user_id) must use ON DELETE restrict, never ON DELETE set null'
+  );
+  assert.equal(/\bDROP\s+TABLE\b/i.test(m1Sql), false);
+
+  const m2 = migrationFiles.find((f) => f.startsWith('0002_'));
+  assert.ok(m2, 'Expected incremental 0002 migration SQL');
+  const m2Sql = fs.readFileSync(path.join(drizzleDir, m2!), 'utf8');
+  assert.ok(m2Sql.includes('ALTER TABLE "media_assets" ADD COLUMN "wrapped_dek"'));
+  assert.ok(m2Sql.includes('ALTER TABLE "media_assets" ADD COLUMN "storage_mode"'));
+  assert.equal(/\bDROP\s+TABLE\b/i.test(m2Sql), false);
+});
+
 
 
