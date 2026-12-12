@@ -22,9 +22,19 @@ export async function generateMetadata({
   return buildPageMetadata({
     locale: 'en',
     pathWithoutLocale: `/tools/${tool.slug}`,
-    title: `${tool.name} — ZunifyImage`,
+    title: `${tool.name} — Free Online Tool | ZunifyImage`,
     description: tool.description,
     indexable: tool.indexable,
+    ogBadge: `Free ${tool.category.toUpperCase()} Tool`,
+    keywords: [
+      tool.name,
+      `${tool.name} online`,
+      `free ${tool.name.toLowerCase()}`,
+      ...tool.acceptedInputs.map((ext) => `${ext} image tool`),
+      tool.outputLabel,
+      'private browser image tool',
+      'ZunifyImage',
+    ],
   });
 }
 

@@ -4,6 +4,7 @@ import { ToolsDirectoryClient } from '@/components/directory/ToolsDirectoryClien
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
 import { OnclickaManager } from '@/components/ads/OnclickaManager';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
+import { buildToolsDirectoryJsonLd } from '@/lib/seo';
 
 interface ToolsDirectoryPageViewProps {
   locale: Locale;
@@ -11,9 +12,14 @@ interface ToolsDirectoryPageViewProps {
 
 export function ToolsDirectoryPageView({ locale }: ToolsDirectoryPageViewProps) {
   const dict = getDictionary(locale);
+  const jsonLd = buildToolsDirectoryJsonLd(locale);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="max-w-3xl space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.directory.heading}

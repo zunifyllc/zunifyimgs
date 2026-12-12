@@ -4,6 +4,8 @@ import { localePath, SUPPORTED_LOCALES } from '@/lib/i18n/types';
 import { TOOL_REGISTRY } from '@/lib/tools/registry';
 import { GUIDES } from '@/lib/guides/content';
 
+const RELEASE_LAST_MOD = new Date('2026-12-12T18:00:00.000Z');
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];
 
@@ -43,12 +45,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   };
 
   for (const item of staticPaths) {
-    pushBilingual(item.path, item.priority, item.changeFrequency);
+    pushBilingual(item.path, item.priority, item.changeFrequency, RELEASE_LAST_MOD);
   }
 
   for (const tool of TOOL_REGISTRY) {
     if (!tool.indexable) continue;
-    pushBilingual(`/tools/${tool.slug}`, 0.8, 'weekly');
+    pushBilingual(`/tools/${tool.slug}`, 0.8, 'weekly', RELEASE_LAST_MOD);
   }
 
   for (const guide of GUIDES) {

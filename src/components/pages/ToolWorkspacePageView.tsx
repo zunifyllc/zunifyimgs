@@ -3,7 +3,8 @@ import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath } from '@/lib/i18n/types';
 import { getRelatedTools } from '@/lib/tools/registry';
 import type { LocalizedToolView } from '@/lib/tools/types';
-import { buildToolJsonLd } from '@/lib/seo';
+import { buildToolJsonLdGraph } from '@/lib/seo';
+import { ShareBar } from '@/components/seo/ShareBar';
 import { ImageWorkspace } from '@/components/workspace/ImageWorkspace';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
 import { ToolAccountActions } from '@/components/tools/ToolAccountActions';
@@ -22,11 +23,14 @@ interface ToolWorkspacePageViewProps {
 export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
   const dict = getDictionary(tool.locale);
   const related = getRelatedTools(tool.slug, tool.locale, 4);
-  const jsonLd = buildToolJsonLd({
+  const jsonLd = buildToolJsonLdGraph({
     locale: tool.locale,
     slug: tool.slug,
     name: tool.name,
     description: tool.description,
+    instructions: tool.instructions,
+    acceptedInputs: tool.acceptedInputs,
+    outputLabel: tool.outputLabel,
   });
 
   return (
@@ -84,6 +88,13 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
 
       {/* Interactive local workspace (full width, completely clear of all ad frames) */}
       <ImageWorkspace tool={tool} />
+
+      {/* 1-click viral social share bar (zero external scripts, CSP-safe) */}
+      <ShareBar
+        locale={tool.locale}
+        path={localePath(tool.locale, `/tools/${tool.slug}`)}
+        title={tool.name}
+      />
 
       {/* Placement 2: Isolated rectangle after workspace */}
       <OnclickaSlot

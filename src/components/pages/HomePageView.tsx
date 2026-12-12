@@ -2,7 +2,7 @@ import { ArrowRight, Crop, Minimize2, RefreshCcw, Scaling, Shield, SlidersHorizo
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath, type Locale } from '@/lib/i18n/types';
 import { getLocalizedGuides } from '@/lib/guides/content';
-import { buildWebApplicationJsonLd } from '@/lib/seo';
+import { buildHomeJsonLdGraph } from '@/lib/seo';
 import { ToolsDirectoryClient } from '@/components/directory/ToolsDirectoryClient';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
@@ -15,7 +15,7 @@ interface HomePageViewProps {
 export function HomePageView({ locale }: HomePageViewProps) {
   const dict = getDictionary(locale);
   const guides = getLocalizedGuides(locale);
-  const jsonLd = buildWebApplicationJsonLd(locale);
+  const jsonLd = buildHomeJsonLdGraph(locale);
 
   const entryCards = [
     {
