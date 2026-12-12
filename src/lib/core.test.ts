@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 
 import { buildSiteConfig } from './config';
 import {
-  ADSTERRA_BANNER_UNITS,
-  ADSTERRA_NATIVE_UNIT,
-  ADSTERRA_STANDALONE_UNITS,
+  ONCLICKA_BANNER_UNITS,
+  ONCLICKA_PUBLISHER,
   buildIsolatedAdFrameHtml,
   isAllowedDisplayFormat,
   selectAdFormatForWidth,
@@ -37,108 +36,97 @@ test('zero-env config builds safely with proposed canonical origin and disabled 
   assert.equal(cfg.canonicalOrigin, 'https://zunifyimage.zunify.site');
   assert.equal(cfg.allowIndexing, false);
   assert.equal(cfg.analyticsId, null);
-  assert.equal(cfg.adsterra.enabled, false);
-  assert.equal(cfg.adsterra.standaloneEnabled, false);
-  assert.equal(cfg.adsterra.standaloneUnitsCount, 0);
-  assert.equal(cfg.adsterra.units['728x90'].configured, false);
+  assert.equal(cfg.ads.provider, 'Onclicka');
+  assert.equal(cfg.ads.enabled, false);
+  assert.equal(cfg.ads.publisherId, ONCLICKA_PUBLISHER.publisherId);
+  assert.equal(cfg.ads.units['728x90'].configured, false);
+  assert.equal(cfg.ads.units['728x90'].bannerId, null);
   assert.equal(
     cfg.footerCredit,
-    '© 2026 ZunifyImage. | Develop By Naira Mustafa & M. Umar Efandi | Powered By Zunify LLC'
+    '© 2026 ZunifyImage. | Develop By Naira Umar Chaudhary & Muhammad Umar Chaudhary | Powered By Zunify LLC'
   );
 });
 
-test('NEXT_PUBLIC_ADSTERRA_ENABLED master switch enables all 9 supplied units without extra env vars and false disables all', () => {
+test('NEXT_PUBLIC_ONCLICKA_ENABLED master switch enables all 6 Onclicka units and respects legacy fallback', () => {
   const offCfg = buildSiteConfig({
     NEXT_PUBLIC_ALLOW_INDEXING: 'false',
-    NEXT_PUBLIC_ADSTERRA_ENABLED: 'false',
+    NEXT_PUBLIC_ONCLICKA_ENABLED: 'false',
     NEXT_PUBLIC_ANALYTICS_ID: 'false',
   });
   assert.equal(offCfg.allowIndexing, false);
-  assert.equal(offCfg.adsterra.enabled, false);
-  assert.equal(offCfg.adsterra.units['728x90'].configured, false);
-  assert.equal(offCfg.adsterra.standaloneEnabled, false);
+  assert.equal(offCfg.ads.enabled, false);
+  assert.equal(offCfg.ads.units['728x90'].configured, false);
   assert.equal(offCfg.analyticsId, null);
 
   const onCfg = buildSiteConfig({
+    NEXT_PUBLIC_ONCLICKA_ENABLED: 'true',
+  });
+  assert.equal(onCfg.ads.enabled, true);
+  assert.equal(onCfg.ads.publisherId, '475780');
+  assert.equal(onCfg.ads.sliderSpotId, '6156711');
+  assert.equal(onCfg.ads.units['728x90'].configured, true);
+  assert.equal(onCfg.ads.units['728x90'].bannerId, '6156706');
+  assert.equal(onCfg.ads.units['300x250'].bannerId, '6156702');
+  assert.equal(onCfg.ads.units['300x100'].bannerId, '6156703');
+  assert.equal(onCfg.ads.units['300x600'].bannerId, '6156707');
+  assert.equal(onCfg.ads.units['160x600'].bannerId, '6156708');
+  assert.equal(onCfg.ads.units['900x250'].bannerId, '6156709');
+
+  const legacyCfg = buildSiteConfig({
     NEXT_PUBLIC_ADSTERRA_ENABLED: 'true',
   });
-  assert.equal(onCfg.adsterra.enabled, true);
-  assert.equal(onCfg.adsterra.standaloneEnabled, true);
-  assert.equal(onCfg.adsterra.standaloneUnitsCount, 2);
-  assert.equal(onCfg.adsterra.units['728x90'].configured, true);
-  assert.equal(onCfg.adsterra.units['728x90'].src, 'https://bicea.org/22/0584492c4d5d0745426711554f7bac00');
-  assert.equal(onCfg.adsterra.units['320x50'].src, 'https://bicea.org/22/052f61dfedb74a629c14b29aa4935a73');
-  assert.equal(onCfg.adsterra.units['300x250'].src, 'https://bicea.org/22/74fcf3922b132719cfe0afd5c37a1739');
-  assert.equal(onCfg.adsterra.units['468x60'].src, 'https://bicea.org/22/adcba2ffa257c6a57adcb532e7ab9f5f');
-  assert.equal(onCfg.adsterra.units['160x300'].src, 'https://bicea.org/22/37e922a90beba6bfb8aca594e3ec028f');
-  assert.equal(onCfg.adsterra.units['160x600'].src, 'https://bicea.org/22/ade0c2c44fc9e9659bc2b41b7cc10219');
-  assert.equal(onCfg.adsterra.units.native.src, 'https://bicea.org/21/6f99048a51a298f59303eda1d029eace');
+  assert.equal(legacyCfg.ads.enabled, true);
 });
 
-test('Adsterra supplied snippets, slot-width selector, and isolated frame HTML stay exact and overflow-free', () => {
-  // Exact standalone unit URLs preserved
-  assert.equal(ADSTERRA_STANDALONE_UNITS.length, 2);
-  assert.equal(ADSTERRA_STANDALONE_UNITS[0].src, 'https://bicea.org/14/048d613f7856ec040b72b9635c2455be');
-  assert.equal(ADSTERRA_STANDALONE_UNITS[1].src, 'https://afders.org/1/a7c5bf03820a3c80ddc40e7fc5407ceb');
-  assert.equal(ADSTERRA_NATIVE_UNIT.containerId, 'container-6f99048a51a298f59303eda1d029eace');
+test('Onclicka publisher config, slot-width selector, and isolated frame HTML stay exact and overflow-free', () => {
+  assert.equal(ONCLICKA_PUBLISHER.publisherId, '475780');
+  assert.equal(ONCLICKA_PUBLISHER.sliderSpotId, '6156711');
+  assert.equal(ONCLICKA_BANNER_UNITS['728x90'].bannerId, '6156706');
 
   // Actual slot width selection (never wider than available width)
-  assert.equal(selectAdFormatForWidth('horizontal', 1104), '728x90');
-  assert.equal(selectAdFormatForWidth('horizontal', 728), '728x90');
-  assert.equal(selectAdFormatForWidth('horizontal', 727), '468x60');
-  assert.equal(selectAdFormatForWidth('horizontal', 720), '468x60');
-  assert.equal(selectAdFormatForWidth('horizontal', 468), '468x60');
-  assert.equal(selectAdFormatForWidth('horizontal', 467), '320x50');
-  assert.equal(selectAdFormatForWidth('horizontal', 328), '320x50');
-  assert.equal(selectAdFormatForWidth('horizontal', 320), '320x50');
-  assert.equal(selectAdFormatForWidth('horizontal', 310), '300x250');
-  assert.equal(selectAdFormatForWidth('horizontal', 0), null);
+  assert.equal(selectAdFormatForWidth('wide-horizontal', 1104), '900x250');
+  assert.equal(selectAdFormatForWidth('wide-horizontal', 900), '900x250');
+  assert.equal(selectAdFormatForWidth('wide-horizontal', 728), '728x90');
+  assert.equal(selectAdFormatForWidth('wide-horizontal', 320), '300x100');
+  assert.equal(selectAdFormatForWidth('wide-horizontal', 0), null);
 
+  assert.equal(selectAdFormatForWidth('leaderboard', 728), '728x90');
+  assert.equal(selectAdFormatForWidth('leaderboard', 320), '300x100');
   assert.equal(selectAdFormatForWidth('in-content', 328), '300x250');
-  assert.equal(selectAdFormatForWidth('in-content', 300), '300x250');
-  assert.equal(selectAdFormatForWidth('in-content', 200), '160x300');
-  assert.equal(selectAdFormatForWidth('in-content', 120), null);
-
-  assert.equal(selectAdFormatForWidth('sidebar-tall', 180), '160x600');
-  assert.equal(selectAdFormatForWidth('sidebar-tall', 0), null);
-  assert.equal(selectAdFormatForWidth('sidebar-short', 180), '160x300');
-  assert.equal(selectAdFormatForWidth('sidebar-short', 0), null);
-  assert.equal(selectAdFormatForWidth('native', 328), 'native');
-  assert.equal(selectAdFormatForWidth('native', 0), null);
+  assert.equal(selectAdFormatForWidth('in-content', 200), null);
+  assert.equal(selectAdFormatForWidth('compact', 300), '300x100');
+  assert.equal(selectAdFormatForWidth('sidebar-wide', 320), '300x600');
+  assert.equal(selectAdFormatForWidth('sidebar-wide', 180), '160x600');
+  assert.equal(selectAdFormatForWidth('sidebar-narrow', 180), '160x600');
+  assert.equal(selectAdFormatForWidth('sidebar-narrow', 0), null);
 
   // Strict allowlist check
   assert.equal(isAllowedDisplayFormat('728x90'), true);
-  assert.equal(isAllowedDisplayFormat('native'), true);
+  assert.equal(isAllowedDisplayFormat('900x250'), true);
   assert.equal(isAllowedDisplayFormat('<script>alert(1)</script>'), false);
 
-  // Isolated frame HTML sets atOptions BEFORE publisher script and sends origin referrer
+  // Isolated frame HTML mounts both data-banner-id and data-clickadilla-banner before adManager.js
   const html728 = buildIsolatedAdFrameHtml('728x90');
-  const atOptsIdx = html728.indexOf('atOptions = {');
-  const scriptIdx = html728.indexOf(ADSTERRA_BANNER_UNITS['728x90'].src);
-  assert.ok(atOptsIdx > 0 && scriptIdx > atOptsIdx);
+  const bannerAttrIdx = html728.indexOf('data-banner-id="6156706"');
+  const clickadillaAttrIdx = html728.indexOf('data-clickadilla-banner="6156706"');
+  const scriptIdx = html728.indexOf(ONCLICKA_PUBLISHER.adManagerScriptUrl);
+  assert.ok(bannerAttrIdx > 0 && clickadillaAttrIdx > 0 && scriptIdx > bannerAttrIdx);
   assert.ok(html728.includes('meta name="referrer" content="origin"'));
   assert.ok(html728.includes('referrerpolicy="origin"'));
-  assert.ok(html728.includes('data-cfasync="false"'));
-
-  const htmlNative = buildIsolatedAdFrameHtml('native');
-  assert.ok(htmlNative.includes('fetchpriority="high"'));
-  assert.ok(htmlNative.includes('referrerpolicy="origin"'));
-  assert.ok(htmlNative.includes('data-cfasync="false"'));
-  assert.ok(htmlNative.includes(ADSTERRA_NATIVE_UNIT.src));
-  assert.ok(htmlNative.includes(`id="${ADSTERRA_NATIVE_UNIT.containerId}"`));
+  assert.ok(html728.includes('data-admpid="475780"'));
 
   // Optional NEXT_PUBLIC_AD_FRAME_ORIGIN accepts only valid https origins
   const cfgWithAdOrigin = buildSiteConfig({
-    NEXT_PUBLIC_ADSTERRA_ENABLED: 'true',
+    NEXT_PUBLIC_ONCLICKA_ENABLED: 'true',
     NEXT_PUBLIC_AD_FRAME_ORIGIN: 'https://ads.zunifyimage.zunify.site/custom',
   });
-  assert.equal(cfgWithAdOrigin.adsterra.adFrameOrigin, 'https://ads.zunifyimage.zunify.site');
+  assert.equal(cfgWithAdOrigin.ads.adFrameOrigin, 'https://ads.zunifyimage.zunify.site');
 
   const cfgInvalidAdOrigin = buildSiteConfig({
-    NEXT_PUBLIC_ADSTERRA_ENABLED: 'true',
+    NEXT_PUBLIC_ONCLICKA_ENABLED: 'true',
     NEXT_PUBLIC_AD_FRAME_ORIGIN: 'http://insecure.example.com',
   });
-  assert.equal(cfgInvalidAdOrigin.adsterra.adFrameOrigin, null);
+  assert.equal(cfgInvalidAdOrigin.ads.adFrameOrigin, null);
 });
 
 test('Vercel Preview forces noindex even when NEXT_PUBLIC_ALLOW_INDEXING=true is inherited', () => {
@@ -157,7 +145,7 @@ test('Vercel Preview forces noindex even when NEXT_PUBLIC_ALLOW_INDEXING=true is
     NEXT_PUBLIC_ALLOW_INDEXING: 'true',
     NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: '',
     NEXT_PUBLIC_ANALYTICS_ID: '',
-    NEXT_PUBLIC_ADSTERRA_ENABLED: 'false',
+    NEXT_PUBLIC_ONCLICKA_ENABLED: 'false',
   });
   assert.equal(prodCfg.deploymentEnv, 'production');
   assert.equal(prodCfg.isPreviewDeployment, false);
@@ -165,7 +153,7 @@ test('Vercel Preview forces noindex even when NEXT_PUBLIC_ALLOW_INDEXING=true is
   assert.equal(prodCfg.canonicalOrigin, 'https://zunifyimage.zunify.site');
   assert.equal(prodCfg.googleSiteVerification, null);
   assert.equal(prodCfg.analyticsId, null);
-  assert.equal(prodCfg.adsterra.enabled, false);
+  assert.equal(prodCfg.ads.enabled, false);
 });
 
 test('tool registry exposes 58 distinct working tools across 5 categories with unique slugs', () => {

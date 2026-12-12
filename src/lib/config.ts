@@ -183,7 +183,7 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
       units,
     },
     footerCredit:
-      '© 2026 ZunifyImage. | Develop By Naira Mustafa & M. Umar Efandi | Powered By Zunify LLC',
+      '© 2026 ZunifyImage. | Develop By Naira Umar Chaudhary & Muhammad Umar Chaudhary | Powered By Zunify LLC',
   };
 }
 
