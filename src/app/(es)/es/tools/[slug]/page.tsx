@@ -30,6 +30,7 @@ export async function generateMetadata({
       tool.name,
       `${tool.name} gratis online`,
       ...tool.acceptedInputs.map((ext) => `imagen ${ext}`),
+      ...tool.searchAliases,
       tool.outputLabel,
       `${tool.name.toLowerCase()} sin subir archivos`,
       'sin marca de agua',

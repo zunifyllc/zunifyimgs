@@ -31,6 +31,7 @@ export async function generateMetadata({
       `${tool.name} online`,
       `free ${tool.name.toLowerCase()}`,
       ...tool.acceptedInputs.map((ext) => `${ext} image tool`),
+      ...tool.searchAliases,
       tool.outputLabel,
       `${tool.name.toLowerCase()} without uploading`,
       'no watermark',
