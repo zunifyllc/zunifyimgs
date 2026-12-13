@@ -60,9 +60,9 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           </div>
 
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {dict.footer.toolsHeading}
-            </h2>
+            </p>
             <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
               {POPULAR_SLUGS.map((slug) => (
                 <li key={slug}>
@@ -79,9 +79,9 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           </div>
 
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {dict.footer.guidesHeading}
-            </h2>
+            </p>
             <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
               {guides.map((guide) => (
                 <li key={guide.slug}>
@@ -97,9 +97,9 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           </div>
 
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {dict.footer.companyHeading}
-            </h2>
+            </p>
             <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
               <li>
                 <a href={localePath(locale, '/about')} className="hover:text-sky-700 dark:hover:text-sky-400">

@@ -23,6 +23,33 @@ export function buildDynamicOgImageUrl(params: {
   return buildAbsoluteUrl(`/og?${qs.toString()}`);
 }
 
+const DEFAULT_KEYWORDS_EN = [
+  'free online image converter',
+  'private image compressor',
+  'browser image editor',
+  'no upload image tools',
+  'jpg to png',
+  'heic to jpg',
+  'webp converter',
+  'avif converter',
+  'compress image under 100kb',
+  'remove exif metadata',
+  'ZunifyImage',
+];
+
+const DEFAULT_KEYWORDS_ES = [
+  'convertidor de imágenes gratis',
+  'compresor de imágenes privado',
+  'editor de fotos en navegador',
+  'sin subir archivos',
+  'jpg a png',
+  'heic a jpg',
+  'convertidor webp',
+  'comprimir imagen a 100kb',
+  'eliminar metadatos exif',
+  'ZunifyImage',
+];
+
 export function buildPageMetadata(params: {
   locale: Locale;
   pathWithoutLocale: string;
@@ -61,7 +88,7 @@ export function buildPageMetadata(params: {
   return {
     title: formattedTitle,
     description,
-    ...(keywords && keywords.length > 0 ? { keywords } : {}),
+    keywords: Array.from(new Set([...(keywords ?? []), ...(locale === 'es' ? DEFAULT_KEYWORDS_ES : DEFAULT_KEYWORDS_EN)])),
     alternates: {
       canonical: canonicalUrl,
       languages: {
@@ -463,6 +490,40 @@ export function buildGuideJsonLd(params: {
         { name: isEs ? 'Guías' : 'Guides', url: guidesUrl },
         { name: params.title, url: guideUrl },
       ]),
+    ],
+  };
+}
+
+export function buildGuidesDirectoryJsonLd(
+  locale: Locale,
+  guides: Array<{ slug: string; title: string; summary: string }>,
+) {
+  const isEs = locale === 'es';
+  const homeUrl = buildAbsoluteUrl(localePath(locale, '/'));
+  const guidesUrl = buildAbsoluteUrl(localePath(locale, '/guides'));
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        name: isEs ? 'Guías de Imagen — ZunifyImage' : 'Image Guides — ZunifyImage',
+        url: guidesUrl,
+        inLanguage: locale,
+      },
+      buildBreadcrumbJsonLd([
+        { name: isEs ? 'Inicio' : 'Home', url: homeUrl },
+        { name: isEs ? 'Guías' : 'Guides', url: guidesUrl },
+      ]),
+      {
+        '@type': 'ItemList',
+        itemListElement: guides.map((g, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: g.title,
+          description: g.summary,
+          url: buildAbsoluteUrl(localePath(locale, `/guides/${g.slug}`)),
+        })),
+      },
     ],
   };
 }

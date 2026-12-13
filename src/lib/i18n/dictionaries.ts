@@ -417,9 +417,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       signOut: 'Sign out',
     },
     home: {
-      title: 'ZunifyImage — All-in-One Image Tools (Local Editing & Optional Private Projects)',
+      title: 'ZunifyImage — Free Private Image Converter & Compressor',
       metaDescription:
-        'Convert, compress, resize, crop, and edit JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP, and SVG images directly in your browser. Optional accounts let you save editable projects privately.',
+        'Convert, compress, resize, crop, and edit JPG, PNG, WebP, AVIF, and HEIC images 100% locally in your browser. Zero uploads, no watermarks, instant download.',
       headline: 'Convert, compress, resize, and edit images locally—or save projects to your account',
       subheadline:
         'Guest editing runs 100% locally in your browser with zero uploads. Create a free account anytime to store original images privately and reopen editable Photo Editor projects later.',
@@ -488,9 +488,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
     },
     directory: {
-      pageTitle: 'Image Tools Directory — ZunifyImage',
+      pageTitle: '58+ Free Browser Image Tools — ZunifyImage',
       metaDescription:
-        'Browse 58 local browser image tools across format conversion, compression, resizing, cropping, editing, metadata removal, and batch processing.',
+        'Explore 58+ fast, privacy-first image tools: batch converter, KB compressor, social media resizer, cropper, watermark, and EXIF remover in your browser.',
       heading: 'Image Tools Directory',
       subheading:
         'Choose a tool below. Every link opens a clean, ad-free local workspace for your images.',
@@ -749,9 +749,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
     },
     guides: {
-      pageTitle: 'Image Guides & Walkthroughs — ZunifyImage',
+      pageTitle: 'Image Optimization Guides — Formats, KB & HEIC',
       metaDescription:
-        'Practical guides on choosing JPEG/PNG/WebP/AVIF, compressing under KB limits, resizing without stretching, transparency, HEIC conversion, and removing GPS metadata.',
+        'Step-by-step guides to shrink images under 100KB, convert iPhone HEIC locally, keep PNG transparency, and pick between JPG, WebP, and AVIF.',
       heading: 'Practical Image Guides',
       subheading:
         'Clear, tested references for everyday image tasks—each linked directly to the matching local tool.',
@@ -898,9 +898,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       signOut: 'Cerrar sesión',
     },
     home: {
-      title: 'ZunifyImage — Herramientas de Imagen Todo en Uno (Edición Local y Proyectos Privados)',
+      title: 'ZunifyImage — Conversor y Compresor de Imágenes Privado',
       metaDescription:
-        'Convierte, comprime, redimensiona, recorta y edita imágenes JPEG, PNG, WebP, AVIF, HEIC, GIF, BMP y SVG directamente en tu navegador. Con cuenta opcional puedes guardar proyectos editables en privado.',
+        'Convierte, comprime, redimensiona, recorta y edita JPG, PNG, WebP, AVIF y HEIC 100% en tu navegador. Sin subir archivos, sin marcas de agua y gratis.',
       headline: 'Convierte, comprime, redimensiona y edita imágenes en local o guarda proyectos en tu cuenta',
       subheadline:
         'El modo invitado funciona 100 % en tu navegador sin subir archivos. Crea una cuenta gratuita cuando quieras para guardar imágenes privadas y reabrir proyectos editables.',
@@ -969,9 +969,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ],
     },
     directory: {
-      pageTitle: 'Directorio de Herramientas de Imagen — ZunifyImage',
+      pageTitle: '58+ Herramientas de Imagen Gratis — ZunifyImage',
       metaDescription:
-        'Explora 58 herramientas locales de imagen en el navegador para convertir, comprimir, redimensionar, recortar, editar, eliminar metadatos y procesar por lotes.',
+        'Explora 58+ herramientas privadas en tu navegador: conversor por lotes, compresor en KB, recorte social, marca de agua y eliminador de metadatos EXIF.',
       heading: 'Directorio de herramientas de imagen',
       subheading:
         'Elige una herramienta. Cada enlace abre un espacio de trabajo local limpio y sin anuncios.',
@@ -1230,9 +1230,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
     },
     guides: {
-      pageTitle: 'Guías Prácticas de Imagen — ZunifyImage',
+      pageTitle: 'Guías de Imagen — Formatos, KB y HEIC Local',
       metaDescription:
-        'Guías claras para elegir entre JPEG/PNG/WebP/AVIF, comprimir por debajo de un límite en KB, redimensionar sin deformar, transparencia, HEIC y eliminar GPS.',
+        'Guías prácticas para reducir imágenes bajo 100KB, convertir HEIC de iPhone en local, conservar transparencia PNG y elegir entre JPG, WebP y AVIF.',
       heading: 'Guías prácticas de imagen',
       subheading:
         'Referencias concretas para resolver tareas cotidianas de imagen, enlazadas directamente a cada herramienta local.',

@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath, type Locale } from '@/lib/i18n/types';
 import { getLocalizedGuides, type GuideDefinition } from '@/lib/guides/content';
-import { buildGuideJsonLd } from '@/lib/seo';
+import { buildGuideJsonLd, buildGuidesDirectoryJsonLd } from '@/lib/seo';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
 import { OnclickaManager } from '@/components/ads/OnclickaManager';
 import { ConsentBanner } from '@/components/consent/ConsentBanner';
@@ -10,6 +10,7 @@ import { ConsentBanner } from '@/components/consent/ConsentBanner';
 export function GuidesIndexPageView({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const guides = getLocalizedGuides(locale);
+  const directoryJsonLd = buildGuidesDirectoryJsonLd(locale, guides);
   const firstGroup = guides.slice(0, 2);
   const restGroup = guides.slice(2);
 
@@ -59,6 +60,10 @@ export function GuidesIndexPageView({ locale }: { locale: Locale }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(directoryJsonLd) }}
+      />
       <div className="max-w-3xl space-y-2">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.guides.heading}

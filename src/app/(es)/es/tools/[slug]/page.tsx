@@ -31,6 +31,10 @@ export async function generateMetadata({
       `${tool.name} gratis online`,
       ...tool.acceptedInputs.map((ext) => `imagen ${ext}`),
       tool.outputLabel,
+      `${tool.name.toLowerCase()} sin subir archivos`,
+      'sin marca de agua',
+      'editor de fotos privado',
+      `herramienta ${tool.category}`,
       'ZunifyImage',
     ],
   });

@@ -89,6 +89,30 @@ export function ShareBar({ locale, path, title }: ShareBarProps) {
         >
           LinkedIn
         </a>
+        <a
+          href={`https://t.me/share/url?url=${encodedUrl}&text=${encodedTweet}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-sky-500 hover:text-sky-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-300"
+        >
+          Telegram
+        </a>
+        <a
+          href={`https://www.reddit.com/submit?url=${encodedUrl}&title=${encodedTweet}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-orange-500 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-orange-400 dark:hover:text-orange-300"
+        >
+          Reddit
+        </a>
+        <a
+          href={`https://pinterest.com/pin/create/button/?url=${encodedUrl}&description=${encodedTweet}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 hover:border-rose-500 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-400 dark:hover:text-rose-300"
+        >
+          Pinterest
+        </a>
         <button
           type="button"
           onClick={handleCopy}
@@ -109,7 +133,7 @@ export function ShareBar({ locale, path, title }: ShareBarProps) {
         <button
           type="button"
           onClick={handleNativeShare}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400 sm:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           aria-label={isEs ? 'Compartir' : 'Share'}
         >
           <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
