@@ -233,3 +233,294 @@ html.dark .bg-checkerboard {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* =========================================================
+   ZUNIFY IMAGE — SOFT STUDIO DESIGN SYSTEM
+   A calmer, warmer interface across marketing, tools and account pages.
+   ========================================================= */
+
+:root {
+  --zui-canvas: #f7f8fc;
+  --zui-surface: rgba(255, 255, 255, 0.88);
+  --zui-surface-solid: #ffffff;
+  --zui-ink: #202638;
+  --zui-muted: #697386;
+  --zui-line: rgba(89, 103, 130, 0.13);
+  --zui-shadow: 0 16px 48px -30px rgba(36, 48, 76, 0.24);
+  --zui-shadow-hover: 0 24px 56px -30px rgba(36, 48, 76, 0.30);
+  --zui-radius: 1.35rem;
+  --zui-radius-lg: 1.75rem;
+  --zui-accent: #5b68d8;
+  --zui-accent-soft: #eef0ff;
+}
+
+html {
+  scroll-padding-top: 6rem;
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--zui-canvas);
+  color: var(--zui-ink);
+  letter-spacing: -0.008em;
+}
+
+html.dark {
+  --zui-canvas: #10131c;
+  --zui-surface: rgba(27, 32, 45, 0.86);
+  --zui-surface-solid: #1b202d;
+  --zui-ink: #eef1f8;
+  --zui-muted: #a3adc0;
+  --zui-line: rgba(183, 194, 218, 0.12);
+  --zui-shadow: 0 18px 52px -30px rgba(0, 0, 0, 0.58);
+  --zui-shadow-hover: 0 24px 60px -30px rgba(0, 0, 0, 0.7);
+  --zui-accent: #a5adff;
+  --zui-accent-soft: rgba(115, 126, 235, 0.14);
+}
+
+.prism-site {
+  background:
+    radial-gradient(ellipse 52rem 34rem at 4% -8%, rgba(117, 133, 235, 0.085), transparent 68%),
+    radial-gradient(ellipse 44rem 30rem at 100% 2%, rgba(91, 190, 164, 0.075), transparent 68%),
+    linear-gradient(180deg, #fbfcff 0%, var(--zui-canvas) 58%, #f5f7fb 100%);
+  color: var(--zui-ink);
+}
+
+html.dark .prism-site {
+  background:
+    radial-gradient(ellipse 52rem 34rem at 4% -8%, rgba(91, 104, 216, 0.13), transparent 68%),
+    radial-gradient(ellipse 44rem 30rem at 100% 2%, rgba(45, 148, 126, 0.09), transparent 68%),
+    linear-gradient(180deg, #111521 0%, var(--zui-canvas) 58%, #0e121b 100%);
+}
+
+/* Quiet, airy navigation */
+.glass-prism-header {
+  background: rgba(251, 252, 255, 0.82);
+  border-bottom: 1px solid rgba(89, 103, 130, 0.10);
+  box-shadow: 0 8px 28px -24px rgba(35, 47, 76, 0.3);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+}
+
+html.dark .glass-prism-header {
+  background: rgba(16, 19, 28, 0.84);
+  border-bottom-color: rgba(183, 194, 218, 0.10);
+}
+
+.glass-prism-header nav a:not([href="#main-content"]) {
+  border-radius: 999px;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 7px;
+}
+
+.glass-prism-header button,
+.glass-prism-header a.rounded-md {
+  border-radius: 0.9rem;
+}
+
+.glass-prism-header [role="menu"] {
+  border: 1px solid var(--zui-line);
+  border-radius: 1.15rem;
+  box-shadow: var(--zui-shadow-hover);
+  padding: 0.45rem;
+}
+
+.glass-prism-footer {
+  background: rgba(250, 251, 255, 0.78);
+  border-top: 1px solid var(--zui-line);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+html.dark .glass-prism-footer {
+  background: rgba(16, 19, 28, 0.82);
+  border-top-color: var(--zui-line);
+}
+
+/* Softer hierarchy and more breathable page rhythm */
+.prism-site main h1 {
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+
+.prism-site main h2 {
+  letter-spacing: -0.035em;
+}
+
+.prism-site main p {
+  text-wrap: pretty;
+}
+
+.prism-site main section {
+  scroll-margin-top: 6rem;
+}
+
+.prism-site main section.border-y,
+.prism-site main section.border-b {
+  border-color: var(--zui-line);
+}
+
+.prism-site main section.bg-white\/60,
+.prism-site main section.bg-white\/70 {
+  background-color: rgba(255, 255, 255, 0.52);
+}
+
+html.dark .prism-site main section.bg-white\/60,
+html.dark .prism-site main section.bg-white\/70 {
+  background-color: rgba(20, 24, 35, 0.48);
+}
+
+/* Soft surfaces for cards, panels, menus and feature tiles */
+.prism-site main [class*="rounded-2xl"][class*="border"],
+.prism-site main [class*="rounded-3xl"][class*="border"],
+.prism-site main [class*="rounded-xl"][class*="border"] {
+  border-color: var(--zui-line);
+  border-radius: var(--zui-radius);
+}
+
+.prism-site main [class*="rounded-2xl"][class*="bg-white"],
+.prism-site main [class*="rounded-3xl"][class*="bg-white"],
+.prism-site main [class*="rounded-xl"][class*="bg-white"] {
+  background-color: var(--zui-surface);
+  box-shadow: var(--zui-shadow);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+
+.prism-site main a[class*="rounded-2xl"],
+.prism-site main a[class*="rounded-3xl"],
+.prism-site main a[class*="rounded-xl"] {
+  transition:
+    transform 260ms var(--ease-smooth),
+    box-shadow 260ms var(--ease-smooth),
+    border-color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth);
+}
+
+.prism-site main a[class*="rounded-2xl"]:hover,
+.prism-site main a[class*="rounded-3xl"]:hover,
+.prism-site main a[class*="rounded-xl"]:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--zui-shadow-hover);
+}
+
+/* Calm controls: rounded, clear and consistent */
+.prism-site main input:not([type="checkbox"]):not([type="radio"]),
+.prism-site main select,
+.prism-site main textarea {
+  border-color: var(--zui-line);
+  border-radius: 0.95rem;
+  background-color: var(--zui-surface-solid);
+  box-shadow: 0 1px 2px rgba(25, 35, 58, 0.025);
+}
+
+html.dark .prism-site main input:not([type="checkbox"]):not([type="radio"]),
+html.dark .prism-site main select,
+html.dark .prism-site main textarea {
+  background-color: rgba(27, 32, 45, 0.92);
+  border-color: var(--zui-line);
+  color: var(--zui-ink);
+}
+
+.prism-site main input:focus,
+.prism-site main select:focus,
+.prism-site main textarea:focus {
+  border-color: rgba(91, 104, 216, 0.58);
+  box-shadow: 0 0 0 4px rgba(91, 104, 216, 0.10);
+  outline: none;
+}
+
+/* Softer buttons without flattening the brand's primary actions */
+.prism-site main button,
+.prism-site main a[class*="rounded-full"],
+.glass-prism-btn {
+  transition:
+    transform 220ms var(--ease-smooth),
+    box-shadow 240ms var(--ease-smooth),
+    background-color 200ms var(--ease-smooth),
+    border-color 200ms var(--ease-smooth);
+}
+
+.prism-site main button:not(:disabled):hover,
+.glass-prism-btn:hover {
+  transform: translateY(-1px);
+}
+
+.glass-prism-btn {
+  border-radius: 999px;
+  background-image: linear-gradient(115deg, #252b42 0%, #4653a9 100%);
+  box-shadow: 0 8px 22px -12px rgba(62, 75, 165, 0.55);
+}
+
+.glass-prism-btn:hover {
+  background-image: linear-gradient(115deg, #303957 0%, #5866c4 100%);
+  box-shadow: 0 12px 26px -12px rgba(62, 75, 165, 0.62);
+}
+
+html.dark .glass-prism-btn {
+  background-image: linear-gradient(115deg, #dfe3ff 0%, #aeb8ff 100%);
+  color: #171b2b;
+}
+
+/* Consistent focus, selection, scrollbars and motion */
+::selection {
+  background: rgba(105, 119, 225, 0.18);
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(91, 104, 216, 0.72);
+  outline-offset: 3px;
+  border-radius: 0.45rem;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(121, 133, 158, 0.28);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(101, 115, 147, 0.48);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+@media (max-width: 640px) {
+  .prism-site main section > .mx-auto {
+    padding-top: 2.25rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .glass-prism-header .mx-auto {
+    min-height: 3.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .prism-site main section > .mx-auto {
+    animation: zui-soft-enter 520ms var(--ease-smooth) both;
+  }
+}
+
+@keyframes zui-soft-enter {
+  from { opacity: 0.01; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prism-site main section > .mx-auto {
+    animation: none;
+  }
+}
