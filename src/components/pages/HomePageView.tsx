@@ -68,7 +68,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
       />
 
       {/* Above-the-fold Hero + Working Entry Points */}
-      <section className="relative overflow-hidden border-b border-slate-200/50 bg-white/45 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/40">
+      <section className="relative overflow-hidden border-b border-zinc-200/70 bg-white/60 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/40">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
           <div className="max-w-3xl space-y-4">
             <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12] dark:text-white">
@@ -79,7 +79,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
             </p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs text-slate-600 dark:text-slate-400">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 font-medium text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/70 dark:text-slate-200">
-                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                <Shield className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 <span>{dict.home.privacySummary}</span>
               </span>
             </div>
@@ -91,19 +91,12 @@ export function HomePageView({ locale }: HomePageViewProps) {
             </p>
           </div>
 
-          {/* 5 Working Entry Points Above the Fold — Silky Soft Glass Prism Cards */}
-          <div className="mt-9">
+          {/* 5 Working Entry Points Above the Fold — Minimal Frosted Glass Bento */}
+          <div className="mt-10">
             <h2 className="sr-only">{dict.home.entryPointsHeading}</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {entryCards.map((card, idx) => {
+              {entryCards.map((card) => {
                 const Icon = card.icon;
-                const pastelTints = [
-                  'bg-white/20 text-white',
-                  'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300',
-                  'bg-amber-500/10 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300',
-                  'bg-rose-500/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300',
-                  'bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300',
-                ];
                 return (
                   /* Native <a> ensures full-document navigation into clean workspace */
                   <a
@@ -112,37 +105,41 @@ export function HomePageView({ locale }: HomePageViewProps) {
                     data-testid={`home-entry-${card.slug}`}
                     className={`group flex flex-col justify-between rounded-2xl border p-5 ${
                       card.primary
-                        ? 'border-blue-400/30 bg-gradient-to-br from-[#3b82f6] via-[#2563eb] to-[#4f46e5] text-white shadow-[0_14px_32px_-12px_rgba(37,99,235,0.45)] hover:shadow-[0_20px_40px_-14px_rgba(37,99,235,0.55)]'
-                        : 'border-white/80 bg-white/75 text-slate-900 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60 dark:text-white'
+                        ? 'border-zinc-900 bg-zinc-900 text-white shadow-[0_12px_28px_-10px_rgba(24,24,27,0.35)] hover:bg-zinc-800 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white'
+                        : 'border-zinc-200/80 bg-white/85 text-zinc-900 backdrop-blur-lg dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-100'
                     }`}
                   >
                     <div>
                       <span
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${pastelTints[idx] ?? pastelTints[4]}`}
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
+                          card.primary
+                            ? 'bg-white/15 text-white dark:bg-zinc-900/10 dark:text-zinc-950'
+                            : 'bg-zinc-100 text-zinc-800 group-hover:bg-zinc-900 group-hover:text-white dark:bg-zinc-800 dark:text-zinc-200 dark:group-hover:bg-zinc-100 dark:group-hover:text-zinc-950'
+                        }`}
                       >
                         <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <h3 className="mt-4 text-lg font-bold tracking-tight">{card.title}</h3>
+                      <h3 className="mt-4 text-base font-semibold tracking-tight">{card.title}</h3>
                       <p
                         className={`mt-1.5 text-sm leading-relaxed ${
                           card.primary
-                            ? 'text-blue-50/95'
-                            : 'text-slate-600 dark:text-slate-300'
+                            ? 'text-zinc-300 dark:text-zinc-700'
+                            : 'text-zinc-600 dark:text-zinc-400'
                         }`}
                       >
                         {card.desc}
                       </p>
                     </div>
                     <span
-                      className={`mt-5 inline-flex items-center gap-1.5 text-sm font-semibold ${
+                      className={`mt-5 inline-flex items-center gap-1.5 text-xs font-semibold ${
                         card.primary
-                          ? 'text-white'
-                          : 'text-blue-600 dark:text-blue-400'
+                          ? 'text-white dark:text-zinc-950'
+                          : 'text-zinc-900 dark:text-zinc-100'
                       }`}
                     >
                       <span>{card.cta}</span>
                       <ArrowRight
-                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                        className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
                         aria-hidden="true"
                       />
                     </span>
@@ -172,7 +169,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
           </div>
           <a
             href={localePath(locale, '/tools')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline dark:text-sky-400"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900 hover:text-emerald-700 dark:text-zinc-100 dark:hover:text-emerald-400"
           >
             <span>{dict.home.viewAllTools}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -195,7 +192,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
       </section>
 
       {/* How Local Processing Works + Privacy Architecture */}
-      <section className="border-y border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+      <section className="border-y border-zinc-200/70 bg-white/70 backdrop-blur-lg dark:border-white/10 dark:bg-zinc-950/50">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
             {dict.home.howItWorksHeading}
@@ -203,7 +200,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
           <div className="mt-6 grid gap-6 md:grid-cols-3">
             {dict.home.howItWorksSteps.map((item) => (
               <div key={item.step} className="space-y-2">
-                <p className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-400">
+                <p className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-100 font-mono text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
                   {item.step}.
                 </p>
                 <h3 className="text-base font-semibold text-slate-950 dark:text-white">
@@ -249,7 +246,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
           </div>
           <a
             href={localePath(locale, '/guides')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:underline dark:text-sky-400"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900 hover:text-emerald-700 dark:text-zinc-100 dark:hover:text-emerald-400"
           >
             <span>{dict.home.viewAllGuides}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -261,20 +258,20 @@ export function HomePageView({ locale }: HomePageViewProps) {
             <a
               key={guide.slug}
               href={localePath(locale, `/guides/${guide.slug}`)}
-              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-sky-600 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-400"
+              className="group flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/85 p-5 backdrop-blur-lg dark:border-white/10 dark:bg-zinc-900/70"
             >
               <div>
                 <p className="text-xs text-slate-500 tabular-nums dark:text-slate-400">
                   {guide.readingMinutes} {dict.guides.readingTimeUnit}
                 </p>
-                <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-400">
+                <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-400">
                   {guide.title}
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                   {guide.summary}
                 </p>
               </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-400">
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-zinc-900 dark:text-zinc-200">
                 <span>{dict.guides.readGuide}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>

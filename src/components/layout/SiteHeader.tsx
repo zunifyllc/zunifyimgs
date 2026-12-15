@@ -183,10 +183,9 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
 
   return (
     <header className="glass-prism-header sticky top-0 z-40">
-      <div className="prism-spectrum-bar h-[2px] w-full opacity-80" aria-hidden="true" />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-sky-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-zinc-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         {dict.nav.skipToContent}
       </a>
@@ -263,9 +262,9 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
         >
           <a
             href={toolsHref}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:text-sky-700 dark:hover:text-sky-400 ${
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-zinc-950 dark:hover:text-white ${
               isToolsActive
-                ? 'text-sky-700 underline underline-offset-8 decoration-2 dark:text-sky-400'
+                ? 'text-zinc-950 font-semibold underline underline-offset-8 decoration-2 decoration-zinc-900 dark:text-white dark:decoration-zinc-100'
                 : 'text-slate-700 dark:text-slate-300'
             }`}
           >
@@ -273,9 +272,9 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
           </a>
           <a
             href={guidesHref}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:text-sky-700 dark:hover:text-sky-400 ${
+            className={`whitespace-nowrap shrink-0 transition-colors hover:text-zinc-950 dark:hover:text-white ${
               isGuidesActive
-                ? 'text-sky-700 underline underline-offset-8 decoration-2 dark:text-sky-400'
+                ? 'text-zinc-950 font-semibold underline underline-offset-8 decoration-2 decoration-zinc-900 dark:text-white dark:decoration-zinc-100'
                 : 'text-slate-700 dark:text-slate-300'
             }`}
           >
@@ -286,9 +285,9 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
               <a
                 href={dashboardHref}
                 data-testid="nav-dashboard"
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-sky-700 dark:hover:text-sky-400 ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-zinc-950 dark:hover:text-white ${
                   isDashboardActive
-                    ? 'text-sky-700 underline underline-offset-8 decoration-2 dark:text-sky-400'
+                    ? 'text-zinc-950 font-semibold underline underline-offset-8 decoration-2 decoration-zinc-900 dark:text-white dark:decoration-zinc-100'
                     : 'text-slate-700 dark:text-slate-300'
                 }`}
               >
@@ -298,9 +297,9 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
               <a
                 href={projectsHref}
                 data-testid="nav-my-projects"
-                className={`hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-sky-700 dark:hover:text-sky-400 ${
+                className={`hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-zinc-950 dark:hover:text-white ${
                   isProjectsActive
-                    ? 'text-sky-700 underline underline-offset-8 decoration-2 dark:text-sky-400'
+                    ? 'text-zinc-950 font-semibold underline underline-offset-8 decoration-2 decoration-zinc-900 dark:text-white dark:decoration-zinc-100'
                     : 'text-slate-700 dark:text-slate-300'
                 }`}
               >
@@ -310,9 +309,9 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
               <a
                 href={imagesHref}
                 data-testid="nav-my-images"
-                className={`hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-sky-700 dark:hover:text-sky-400 ${
+                className={`hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors hover:text-zinc-950 dark:hover:text-white ${
                   isImagesActive
-                    ? 'text-sky-700 underline underline-offset-8 decoration-2 dark:text-sky-400'
+                    ? 'text-zinc-950 font-semibold underline underline-offset-8 decoration-2 decoration-zinc-900 dark:text-white dark:decoration-zinc-100'
                     : 'text-slate-700 dark:text-slate-300'
                 }`}
               >
@@ -404,7 +403,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
               <a
                 href={signUpHref}
                 data-testid="nav-sign-up"
-                className="inline-flex h-10 items-center whitespace-nowrap rounded-md bg-sky-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+                className="inline-flex h-10 items-center whitespace-nowrap rounded-md bg-zinc-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-slate-950 dark:hover:bg-sky-400"
               >
                 {dict.nav.createAccount}
               </a>

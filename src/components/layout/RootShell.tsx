@@ -42,14 +42,13 @@ export function RootShell({ locale, children }: RootShellProps) {
         )}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen bg-[#F8FBFF] text-slate-900 antialiased selection:bg-[#0B5CFF]/15 dark:bg-[#070B14] dark:text-slate-100">
+      <body className="min-h-screen bg-[#FAFAFA] text-zinc-900 antialiased selection:bg-zinc-900/10 dark:bg-[#09090B] dark:text-zinc-100 dark:selection:bg-white/15">
         <div className="prism-site flex min-h-screen flex-col">
           {/* Clean Ambient Zunify Glass Prism Refraction Orbs */}
           <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-            <div className="absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-[#12B756]/[0.07] blur-[120px] dark:bg-[#12B756]/[0.11]" />
-            <div className="absolute -right-28 -top-16 h-[32rem] w-[32rem] rounded-full bg-[#3B82F6]/[0.08] blur-[130px] dark:bg-[#3B82F6]/[0.14]" />
-            <div className="absolute right-[14%] top-[45%] h-[24rem] w-[24rem] rounded-full bg-[#F43F5E]/[0.05] blur-[120px] dark:bg-[#F43F5E]/[0.09]" />
-            <div className="absolute -bottom-28 left-[18%] h-[26rem] w-[26rem] rounded-full bg-[#FBBF24]/[0.06] blur-[120px] dark:bg-[#FBBF24]/[0.08]" />
+            <div className="absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-emerald-500/[0.045] blur-[130px] dark:bg-emerald-400/[0.07]" />
+            <div className="absolute -right-28 -top-16 h-[30rem] w-[30rem] rounded-full bg-zinc-400/[0.06] blur-[130px] dark:bg-zinc-500/[0.08]" />
+            <div className="absolute -bottom-28 left-[25%] h-[26rem] w-[26rem] rounded-full bg-stone-400/[0.05] blur-[130px] dark:bg-emerald-500/[0.05]" />
           </div>
           <SiteHeader locale={locale} />
           <OfflineBanner locale={locale} />

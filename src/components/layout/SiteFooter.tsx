@@ -31,7 +31,6 @@ export function SiteFooter({ locale }: SiteFooterProps) {
 
   return (
     <footer className="glass-prism-footer mt-16">
-      <div className="prism-spectrum-bar h-[2px] w-full opacity-80" aria-hidden="true" />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-3">
@@ -104,7 +103,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
             <p className="text-xs text-slate-500 dark:text-slate-400">
               <a
                 href={`mailto:${siteConfig.supportEmail}`}
-                className="underline decoration-slate-300 underline-offset-4 hover:text-sky-700 dark:decoration-slate-700 dark:hover:text-sky-400"
+                className="underline decoration-slate-300 underline-offset-4 hover:text-zinc-950 dark:decoration-zinc-700 dark:hover:text-white"
               >
                 {siteConfig.supportEmail}
               </a>
@@ -121,7 +120,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
                   {/* Native <a> guarantees clean full-document navigation into isolated tool workspaces */}
                   <a
                     href={localePath(locale, `/tools/${slug}`)}
-                    className="hover:text-sky-700 dark:hover:text-sky-400"
+                    className="hover:text-zinc-950 dark:hover:text-white"
                   >
                     {popularLabels[slug][locale]}
                   </a>
@@ -139,7 +138,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
                 <li key={guide.slug}>
                   <a
                     href={localePath(locale, `/guides/${guide.slug}`)}
-                    className="hover:text-sky-700 dark:hover:text-sky-400"
+                    className="hover:text-zinc-950 dark:hover:text-white"
                   >
                     {guide.title}
                   </a>
@@ -154,27 +153,27 @@ export function SiteFooter({ locale }: SiteFooterProps) {
             </p>
             <ul className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-400">
               <li>
-                <a href={localePath(locale, '/about')} className="hover:text-sky-700 dark:hover:text-sky-400">
+                <a href={localePath(locale, '/about')} className="hover:text-zinc-950 dark:hover:text-white">
                   {dict.nav.about}
                 </a>
               </li>
               <li>
-                <a href={localePath(locale, '/contact')} className="hover:text-sky-700 dark:hover:text-sky-400">
+                <a href={localePath(locale, '/contact')} className="hover:text-zinc-950 dark:hover:text-white">
                   {dict.nav.contact}
                 </a>
               </li>
               <li>
-                <a href={localePath(locale, '/privacy')} className="hover:text-sky-700 dark:hover:text-sky-400">
+                <a href={localePath(locale, '/privacy')} className="hover:text-zinc-950 dark:hover:text-white">
                   {dict.nav.privacy}
                 </a>
               </li>
               <li>
-                <a href={localePath(locale, '/terms')} className="hover:text-sky-700 dark:hover:text-sky-400">
+                <a href={localePath(locale, '/terms')} className="hover:text-zinc-950 dark:hover:text-white">
                   {dict.nav.terms}
                 </a>
               </li>
               <li>
-                <a href={localePath(locale, '/cookies')} className="hover:text-sky-700 dark:hover:text-sky-400">
+                <a href={localePath(locale, '/cookies')} className="hover:text-zinc-950 dark:hover:text-white">
                   {dict.nav.cookies}
                 </a>
               </li>

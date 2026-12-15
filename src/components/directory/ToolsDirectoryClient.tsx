@@ -48,7 +48,7 @@ export function ToolsDirectoryClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={dict.directory.searchPlaceholder}
-            className="h-12 w-full rounded-2xl border border-slate-200/75 bg-white/80 pl-11 pr-24 text-sm text-slate-800 shadow-[0_6px_22px_-12px_rgba(15,23,42,0.08)] backdrop-blur-xl placeholder:text-slate-400 focus:border-blue-400/60 focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:outline-none dark:border-white/10 dark:bg-slate-900/65 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-blue-400/60 dark:focus:bg-slate-900/90"
+            className="h-12 w-full rounded-2xl border border-slate-200/75 bg-white/80 pl-11 pr-24 text-sm text-slate-800 shadow-[0_6px_22px_-12px_rgba(15,23,42,0.08)] backdrop-blur-xl placeholder:text-slate-400 focus:border-zinc-400 focus:bg-white focus:ring-4 focus:ring-zinc-900/5 focus:outline-none dark:border-white/10 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:focus:border-zinc-500 dark:focus:bg-zinc-900"
           />
           {query.trim().length > 0 && (
             <button
@@ -75,7 +75,7 @@ export function ToolsDirectoryClient({
             className={`inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 text-xs font-semibold ${
               category === 'all'
                 ? 'glass-prism-btn text-white'
-                : 'border border-slate-200/70 bg-white/75 text-slate-600 backdrop-blur-md hover:border-blue-300/60 hover:bg-white hover:text-blue-600 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80'
+                : 'border border-slate-200/70 bg-white/75 text-slate-600 backdrop-blur-md hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80'
             }`}
           >
             {dict.directory.allCategories}
@@ -90,7 +90,7 @@ export function ToolsDirectoryClient({
               className={`inline-flex h-9 items-center whitespace-nowrap rounded-full px-4 text-xs font-semibold ${
                 category === cat
                   ? 'glass-prism-btn text-white'
-                  : 'border border-slate-200/70 bg-white/75 text-slate-600 backdrop-blur-md hover:border-blue-300/60 hover:bg-white hover:text-blue-600 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80'
+                  : 'border border-slate-200/70 bg-white/75 text-slate-600 backdrop-blur-md hover:border-zinc-400 hover:bg-white hover:text-zinc-950 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:bg-slate-800/80'
               }`}
             >
               {dict.directory.categories[cat].label}
@@ -119,7 +119,7 @@ export function ToolsDirectoryClient({
                 setQuery('');
                 setCategory('all');
               }}
-              className="mt-4 inline-flex h-10 items-center rounded-md bg-sky-700 px-4 text-sm font-semibold text-white hover:bg-sky-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+              className="mt-4 inline-flex h-10 items-center rounded-md glass-prism-btn rounded-full px-5 text-sm font-semibold"
             >
               {dict.directory.clearSearch}
             </button>
@@ -133,7 +133,7 @@ export function ToolsDirectoryClient({
               <a
                 key={tool.slug}
                 href={localePath(locale, `/tools/${tool.slug}`)}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/65 bg-white/75 p-5 backdrop-blur-xl hover:border-blue-300/60 dark:border-white/10 dark:bg-slate-900/60 dark:hover:border-blue-400/50"
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200/65 bg-white/75 p-5 backdrop-blur-xl hover:border-zinc-400 dark:border-white/10 dark:bg-zinc-900/70 dark:hover:border-zinc-600"
               >
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -141,14 +141,14 @@ export function ToolsDirectoryClient({
                     <span aria-hidden="true"> · </span>
                     <span className="font-mono">{tool.outputLabel}</span>
                   </p>
-                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-400">
                     {tool.name}
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {tool.description}
                   </p>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-blue-600 dark:border-white/10 dark:text-blue-400">
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-zinc-900 dark:border-white/10 dark:text-zinc-200">
                   <span>{dict.directory.openTool}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                 </div>
@@ -161,7 +161,7 @@ export function ToolsDirectoryClient({
               <a
                 key={tool.slug}
                 href={localePath(locale, `/tools/${tool.slug}`)}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/65 bg-white/75 p-5 backdrop-blur-xl hover:border-blue-300/60 dark:border-white/10 dark:bg-slate-900/60 dark:hover:border-blue-400/50"
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200/65 bg-white/75 p-5 backdrop-blur-xl hover:border-zinc-400 dark:border-white/10 dark:bg-zinc-900/70 dark:hover:border-zinc-600"
               >
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -169,14 +169,14 @@ export function ToolsDirectoryClient({
                     <span aria-hidden="true"> · </span>
                     <span className="font-mono">{tool.outputLabel}</span>
                   </p>
-                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-400">
                     {tool.name}
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {tool.description}
                   </p>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-blue-600 dark:border-white/10 dark:text-blue-400">
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-zinc-900 dark:border-white/10 dark:text-zinc-200">
                   <span>{dict.directory.openTool}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                 </div>
@@ -192,7 +192,7 @@ export function ToolsDirectoryClient({
               <a
                 key={tool.slug}
                 href={localePath(locale, `/tools/${tool.slug}`)}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200/65 bg-white/75 p-5 backdrop-blur-xl hover:border-blue-300/60 dark:border-white/10 dark:bg-slate-900/60 dark:hover:border-blue-400/50"
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200/65 bg-white/75 p-5 backdrop-blur-xl hover:border-zinc-400 dark:border-white/10 dark:bg-zinc-900/70 dark:hover:border-zinc-600"
               >
                 <div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -200,14 +200,14 @@ export function ToolsDirectoryClient({
                     <span aria-hidden="true"> · </span>
                     <span className="font-mono">{tool.outputLabel}</span>
                   </p>
-                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+                  <h3 className="mt-1.5 text-base font-semibold text-slate-950 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-400">
                     {tool.name}
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {tool.description}
                   </p>
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-blue-600 dark:border-white/10 dark:text-blue-400">
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-medium text-zinc-900 dark:border-white/10 dark:text-zinc-200">
                   <span>{dict.directory.openTool}</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
                 </div>
