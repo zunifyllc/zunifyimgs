@@ -674,3 +674,59 @@ html.dark .prism-site main > section:first-of-type .mt-10 a p {
     padding: 1rem;
   }
 }
+
+
+/* Final homepage card correction: prioritize readable content over forced squares. */
+.prism-site main > section:first-of-type .mt-10 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: stretch;
+  gap: 1.25rem;
+}
+.prism-site main > section:first-of-type .mt-10 a {
+  aspect-ratio: auto !important;
+  min-height: 270px !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: .25rem;
+  padding: 1.35rem !important;
+  overflow: visible;
+}
+.prism-site main > section:first-of-type .mt-10 a > div {
+  flex: 0 0 auto;
+}
+.prism-site main > section:first-of-type .mt-10 a h3 {
+  margin-top: .9rem;
+  font-size: 1.05rem;
+}
+.prism-site main > section:first-of-type .mt-10 a p {
+  flex: 1 1 auto;
+  font-size: .88rem;
+  line-height: 1.55;
+}
+.prism-site main > section:first-of-type .mt-10 a > span {
+  margin-top: .75rem;
+  padding-top: .25rem;
+  font-size: .82rem;
+}
+@media (max-width: 640px) {
+  .prism-site main > section:first-of-type .mt-10 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem;
+  }
+  .prism-site main > section:first-of-type .mt-10 a {
+    min-height: 245px !important;
+    padding: 1rem !important;
+  }
+}
+@media (max-width: 380px) {
+  .prism-site main > section:first-of-type .mt-10 {
+    grid-template-columns: 1fr;
+  }
+  .prism-site main > section:first-of-type .mt-10 a {
+    min-height: 0 !important;
+  }
+}
