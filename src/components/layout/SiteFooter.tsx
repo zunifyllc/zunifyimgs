@@ -30,7 +30,8 @@ export function SiteFooter({ locale }: SiteFooterProps) {
   };
 
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+    <footer className="glass-prism-footer mt-16">
+      <div className="prism-spectrum-bar h-[2px] w-full opacity-80" aria-hidden="true" />
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-3">

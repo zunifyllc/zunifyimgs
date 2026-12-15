@@ -68,7 +68,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
       />
 
       {/* Above-the-fold Hero + Working Entry Points */}
-      <section className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+      <section className="relative overflow-hidden border-b border-white/75 bg-white/55 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/50">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
           <div className="max-w-3xl space-y-4">
             <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12] dark:text-white">
@@ -78,7 +78,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
               {dict.home.subheadline}
             </p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs text-slate-600 dark:text-slate-400">
-              <span className="inline-flex items-start gap-2 font-medium text-slate-800 dark:text-slate-200">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/75 px-3.5 py-1.5 font-medium text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/70 dark:text-slate-200">
                 <Shield className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                 <span>{dict.home.privacySummary}</span>
               </span>

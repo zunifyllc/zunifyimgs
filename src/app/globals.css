@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  /* Official Zunify LLC Brand Spectrum */
+  --color-zunify-green: #12B756;
+  --color-zunify-yellow: #F9C20B;
+  --color-zunify-red: #EA3323;
+  --color-zunify-blue: #0B5CFF;
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -11,15 +19,15 @@
   }
 
   body {
-    font-family: var(--font-body), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: #f8fafc;
+    font-family: var(--font-body), "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: #f8fbff;
     color: #0f172a;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
 
   html.dark body {
-    background-color: #0b1120;
+    background-color: #070b14;
     color: #f1f5f9;
   }
 
@@ -27,8 +35,9 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-display), system-ui, -apple-system, sans-serif;
+    font-family: ui-rounded, var(--font-display), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     text-wrap: balance;
+    letter-spacing: -0.015em;
   }
 
   code,
@@ -39,13 +48,159 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0284c7;
+    outline: 2px solid #0B5CFF;
     outline-offset: 2px;
   }
 
   html.dark :focus-visible {
-    outline-color: #38bdf8;
+    outline-color: #4F8CFF;
   }
+}
+
+/* =========================================================
+   ZUNIFY IMG — CLEAN GLASS PRISM DESIGN SYSTEM
+   ========================================================= */
+
+.prism-spectrum-bar {
+  background: linear-gradient(90deg, #12B756 0%, #F9C20B 33%, #EA3323 66%, #0B5CFF 100%);
+}
+
+.prism-text-gradient {
+  background: linear-gradient(90deg, #12B756 0%, #E5A900 32%, #EA3323 64%, #0B5CFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .prism-text-gradient {
+  background: linear-gradient(90deg, #22D96B 0%, #FCD34D 34%, #FB5244 66%, #4F8CFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.prism-site {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 8% 5%, rgba(18, 183, 86, 0.075), transparent 36%),
+    radial-gradient(circle at 92% 7%, rgba(11, 92, 255, 0.085), transparent 38%),
+    radial-gradient(circle at 84% 48%, rgba(234, 51, 35, 0.05), transparent 36%),
+    radial-gradient(circle at 16% 74%, rgba(249, 194, 11, 0.065), transparent 38%),
+    linear-gradient(180deg, #FAFCFF 0%, #F4F8FF 52%, #F9FBFF 100%);
+}
+
+html.dark .prism-site {
+  background:
+    radial-gradient(circle at 10% 8%, rgba(18, 183, 86, 0.12), transparent 36%),
+    radial-gradient(circle at 90% 10%, rgba(11, 92, 255, 0.16), transparent 40%),
+    radial-gradient(circle at 80% 52%, rgba(234, 51, 35, 0.09), transparent 38%),
+    radial-gradient(circle at 16% 78%, rgba(249, 194, 11, 0.08), transparent 38%),
+    linear-gradient(180deg, #070B14 0%, #0B1222 50%, #070B14 100%);
+}
+
+/* Clean Frosted Glass Prism Header & Footer */
+.glass-prism-header {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 1px 0 rgba(15, 23, 42, 0.05),
+    0 10px 28px -18px rgba(11, 92, 255, 0.16);
+}
+
+html.dark .glass-prism-header {
+  background: rgba(9, 14, 28, 0.76);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 30px -16px rgba(0, 0, 0, 0.65);
+}
+
+.glass-prism-footer {
+  background: rgba(255, 255, 255, 0.70);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border-top: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+html.dark .glass-prism-footer {
+  background: rgba(9, 14, 28, 0.78);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Prismatic Primary Action Button */
+.glass-prism-btn {
+  background: linear-gradient(135deg, #0B5CFF 0%, #2563EB 58%, #12B756 100%);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 10px 22px -10px rgba(11, 92, 255, 0.50);
+  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.glass-prism-btn:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 14px 26px -10px rgba(11, 92, 255, 0.62),
+    0 4px 12px -4px rgba(18, 183, 86, 0.30);
+}
+
+/* Site-Wide Clean Glass Prism Surfaces for All Cards, Tool Workspaces, Panels & Dropdowns */
+.prism-site main [class*="rounded-2xl"][class*="bg-white"],
+.prism-site main [class*="rounded-xl"][class*="bg-white"],
+.prism-site main [class*="rounded-lg"][class*="bg-white"],
+.prism-site header [role="menu"] {
+  background-color: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  border-color: rgba(226, 232, 240, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    0 8px 24px -14px rgba(15, 23, 42, 0.10),
+    0 1px 3px rgba(11, 92, 255, 0.04);
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease;
+}
+
+html.dark .prism-site main [class*="rounded-2xl"][class*="dark:bg-slate-900"],
+html.dark .prism-site main [class*="rounded-xl"][class*="dark:bg-slate-900"],
+html.dark .prism-site main [class*="rounded-lg"][class*="dark:bg-slate-900"],
+html.dark .prism-site main [class*="rounded-2xl"][class*="dark:bg-slate-950"],
+html.dark .prism-site main [class*="rounded-xl"][class*="dark:bg-slate-950"],
+html.dark .prism-site header [role="menu"] {
+  background-color: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px -14px rgba(0, 0, 0, 0.56);
+}
+
+/* Interactive Glass Cards Hover Lift + Prismatic Edge Glow */
+.prism-site main a[class*="rounded-2xl"]:hover,
+.prism-site main a[class*="rounded-xl"]:hover,
+.prism-site main a[class*="rounded-lg"][class*="border"]:hover {
+  transform: translateY(-2px);
+  border-color: rgba(11, 92, 255, 0.34);
+  background-color: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 16px 32px -14px rgba(11, 92, 255, 0.18),
+    0 4px 12px -6px rgba(18, 183, 86, 0.12);
+}
+
+html.dark .prism-site main a[class*="rounded-2xl"]:hover,
+html.dark .prism-site main a[class*="rounded-xl"]:hover,
+html.dark .prism-site main a[class*="rounded-lg"][class*="border"]:hover {
+  border-color: rgba(79, 140, 255, 0.42);
+  background-color: rgba(15, 23, 42, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 16px 34px -14px rgba(11, 92, 255, 0.30);
 }
 
 .tabular-nums {
