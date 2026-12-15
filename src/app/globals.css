@@ -643,3 +643,34 @@ html.dark .prism-site main > section:first-of-type .mt-10 a p {
     padding-bottom: 2.5rem;
   }
 }
+
+
+/* Keep the five featured tools perfectly square, like a clean utility grid. */
+.prism-site main > section:first-of-type .mt-10 a {
+  aspect-ratio: 1 / 1;
+  min-height: 0 !important;
+  height: auto;
+  padding: clamp(.9rem, 1.5vw, 1.25rem);
+}
+.prism-site main > section:first-of-type .mt-10 a > div > span {
+  width: 42px;
+  height: 42px;
+}
+.prism-site main > section:first-of-type .mt-10 a h3 {
+  margin-top: .8rem;
+  font-size: clamp(.9rem, 1.1vw, 1rem);
+}
+.prism-site main > section:first-of-type .mt-10 a p {
+  font-size: clamp(.72rem, .9vw, .82rem);
+  line-height: 1.45;
+}
+.prism-site main > section:first-of-type .mt-10 a > span {
+  margin-top: .75rem;
+  font-size: .72rem;
+}
+@media (max-width: 639px) {
+  .prism-site main > section:first-of-type .mt-10 a {
+    min-height: 0 !important;
+    padding: 1rem;
+  }
+}
