@@ -2,7 +2,6 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Official Zunify LLC Brand Spectrum */
   --color-zunify-green: #12B756;
   --color-zunify-yellow: #F9C20B;
   --color-zunify-red: #EA3323;
@@ -12,6 +11,11 @@
 @layer base {
   :root {
     color-scheme: light;
+    --ease-silky: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   html.dark {
@@ -20,15 +24,16 @@
 
   body {
     font-family: var(--font-body), "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: #f8fbff;
-    color: #0f172a;
+    background-color: #fafcfe;
+    color: #1e293b;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   html.dark body {
-    background-color: #070b14;
-    color: #f1f5f9;
+    background-color: #080c16;
+    color: #e2e8f0;
   }
 
   h1,
@@ -37,7 +42,26 @@
   h4 {
     font-family: ui-rounded, var(--font-display), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     text-wrap: balance;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    transition:
+      color 260ms var(--ease-silky),
+      background-color 260ms var(--ease-silky),
+      border-color 260ms var(--ease-silky),
+      box-shadow 300ms var(--ease-silky),
+      transform 280ms var(--ease-silky),
+      opacity 220ms var(--ease-silky);
+  }
+
+  button:active:not(:disabled),
+  a[class*="rounded-"]:active {
+    transform: scale(0.985);
   }
 
   code,
@@ -48,32 +72,38 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0B5CFF;
-    outline-offset: 2px;
+    outline: 2px solid rgba(59, 130, 246, 0.55);
+    outline-offset: 3px;
   }
 
   html.dark :focus-visible {
-    outline-color: #4F8CFF;
+    outline-color: rgba(96, 165, 250, 0.65);
   }
 }
 
 /* =========================================================
-   ZUNIFY IMG — CLEAN GLASS PRISM DESIGN SYSTEM
+   ZUNIFY IMG — SILKY SOFT GLASS PRISM DESIGN SYSTEM
    ========================================================= */
 
 .prism-spectrum-bar {
-  background: linear-gradient(90deg, #12B756 0%, #F9C20B 33%, #EA3323 66%, #0B5CFF 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(18, 183, 86, 0.65) 0%,
+    rgba(249, 194, 11, 0.65) 34%,
+    rgba(234, 51, 35, 0.60) 67%,
+    rgba(11, 92, 255, 0.70) 100%
+  );
 }
 
 .prism-text-gradient {
-  background: linear-gradient(90deg, #12B756 0%, #E5A900 32%, #EA3323 64%, #0B5CFF 100%);
+  background: linear-gradient(90deg, #16a34a 0%, #eab308 32%, #ef4444 64%, #2563eb 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .dark .prism-text-gradient {
-  background: linear-gradient(90deg, #22D96B 0%, #FCD34D 34%, #FB5244 66%, #4F8CFF 100%);
+  background: linear-gradient(90deg, #4ade80 0%, #fde047 34%, #fb7185 66%, #60a5fa 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -83,86 +113,79 @@
   position: relative;
   isolation: isolate;
   background:
-    radial-gradient(circle at 8% 5%, rgba(18, 183, 86, 0.075), transparent 36%),
-    radial-gradient(circle at 92% 7%, rgba(11, 92, 255, 0.085), transparent 38%),
-    radial-gradient(circle at 84% 48%, rgba(234, 51, 35, 0.05), transparent 36%),
-    radial-gradient(circle at 16% 74%, rgba(249, 194, 11, 0.065), transparent 38%),
-    linear-gradient(180deg, #FAFCFF 0%, #F4F8FF 52%, #F9FBFF 100%);
+    radial-gradient(ellipse 60% 45% at 10% 0%, rgba(16, 185, 129, 0.055), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 90% 2%, rgba(59, 130, 246, 0.065), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 85% 55%, rgba(244, 63, 94, 0.04), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(251, 191, 36, 0.045), transparent 70%),
+    linear-gradient(180deg, #fcfdff 0%, #f6f9fe 52%, #fafcff 100%);
 }
 
 html.dark .prism-site {
   background:
-    radial-gradient(circle at 10% 8%, rgba(18, 183, 86, 0.12), transparent 36%),
-    radial-gradient(circle at 90% 10%, rgba(11, 92, 255, 0.16), transparent 40%),
-    radial-gradient(circle at 80% 52%, rgba(234, 51, 35, 0.09), transparent 38%),
-    radial-gradient(circle at 16% 78%, rgba(249, 194, 11, 0.08), transparent 38%),
-    linear-gradient(180deg, #070B14 0%, #0B1222 50%, #070B14 100%);
+    radial-gradient(ellipse 60% 45% at 10% 0%, rgba(16, 185, 129, 0.09), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 90% 4%, rgba(59, 130, 246, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 82% 56%, rgba(244, 63, 94, 0.07), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 16% 85%, rgba(251, 191, 36, 0.06), transparent 70%),
+    linear-gradient(180deg, #080c16 0%, #0c1324 52%, #080c16 100%);
 }
 
-/* Clean Frosted Glass Prism Header & Footer */
+/* Soft Frosted Glass Header & Footer */
 .glass-prism-header {
-  background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow:
-    0 1px 0 rgba(15, 23, 42, 0.05),
-    0 10px 28px -18px rgba(11, 92, 255, 0.16);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.55);
+  box-shadow: 0 4px 24px -16px rgba(15, 23, 42, 0.08);
 }
 
 html.dark .glass-prism-header {
-  background: rgba(9, 14, 28, 0.76);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.04),
-    0 12px 30px -16px rgba(0, 0, 0, 0.65);
+  background: rgba(10, 15, 29, 0.78);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 8px 28px -16px rgba(0, 0, 0, 0.55);
 }
 
 .glass-prism-footer {
-  background: rgba(255, 255, 255, 0.70);
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
-  border-top: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border-top: 1px solid rgba(226, 232, 240, 0.55);
 }
 
 html.dark .glass-prism-footer {
-  background: rgba(9, 14, 28, 0.78);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 15, 29, 0.76);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* Prismatic Primary Action Button */
+/* Soft Silky Primary Action Button */
 .glass-prism-btn {
-  background: linear-gradient(135deg, #0B5CFF 0%, #2563EB 58%, #12B756 100%);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #4f46e5 100%);
+  color: #ffffff;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 10px 22px -10px rgba(11, 92, 255, 0.50);
-  transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 8px 22px -8px rgba(37, 99, 235, 0.45);
 }
 
 .glass-prism-btn:hover {
-  filter: brightness(1.05);
-  transform: translateY(-1px);
+  filter: brightness(1.04);
+  transform: translateY(-1.5px);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 14px 26px -10px rgba(11, 92, 255, 0.62),
-    0 4px 12px -4px rgba(18, 183, 86, 0.30);
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 14px 28px -10px rgba(37, 99, 235, 0.55);
 }
 
-/* Site-Wide Clean Glass Prism Surfaces for All Cards, Tool Workspaces, Panels & Dropdowns */
+/* Soft Translucent Glass Surfaces Across All Pages */
 .prism-site main [class*="rounded-2xl"][class*="bg-white"],
 .prism-site main [class*="rounded-xl"][class*="bg-white"],
 .prism-site main [class*="rounded-lg"][class*="bg-white"],
 .prism-site header [role="menu"] {
-  background-color: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  border-color: rgba(226, 232, 240, 0.82);
+  background-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-color: rgba(226, 232, 240, 0.62);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    0 8px 24px -14px rgba(15, 23, 42, 0.10),
-    0 1px 3px rgba(11, 92, 255, 0.04);
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease;
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 24px -12px rgba(15, 23, 42, 0.06),
+    0 1px 3px rgba(15, 23, 42, 0.03);
 }
 
 html.dark .prism-site main [class*="rounded-2xl"][class*="dark:bg-slate-900"],
@@ -171,36 +194,37 @@ html.dark .prism-site main [class*="rounded-lg"][class*="dark:bg-slate-900"],
 html.dark .prism-site main [class*="rounded-2xl"][class*="dark:bg-slate-950"],
 html.dark .prism-site main [class*="rounded-xl"][class*="dark:bg-slate-950"],
 html.dark .prism-site header [role="menu"] {
-  background-color: rgba(15, 23, 42, 0.62);
-  backdrop-filter: blur(18px) saturate(175%);
-  -webkit-backdrop-filter: blur(18px) saturate(175%);
-  border-color: rgba(255, 255, 255, 0.10);
+  background-color: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 32px -14px rgba(0, 0, 0, 0.56);
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 30px -14px rgba(0, 0, 0, 0.48);
 }
 
-/* Interactive Glass Cards Hover Lift + Prismatic Edge Glow */
+/* Butter-Smooth Hover Elevation on Interactive Glass Cards */
 .prism-site main a[class*="rounded-2xl"]:hover,
 .prism-site main a[class*="rounded-xl"]:hover,
 .prism-site main a[class*="rounded-lg"][class*="border"]:hover {
-  transform: translateY(-2px);
-  border-color: rgba(11, 92, 255, 0.34);
-  background-color: rgba(255, 255, 255, 0.86);
+  transform: translateY(-3px);
+  border-color: rgba(59, 130, 246, 0.28);
+  background-color: rgba(255, 255, 255, 0.92);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 16px 32px -14px rgba(11, 92, 255, 0.18),
-    0 4px 12px -6px rgba(18, 183, 86, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 18px 36px -16px rgba(37, 99, 235, 0.14),
+    0 6px 16px -8px rgba(15, 23, 42, 0.06);
 }
 
 html.dark .prism-site main a[class*="rounded-2xl"]:hover,
 html.dark .prism-site main a[class*="rounded-xl"]:hover,
 html.dark .prism-site main a[class*="rounded-lg"][class*="border"]:hover {
-  border-color: rgba(79, 140, 255, 0.42);
+  transform: translateY(-3px);
+  border-color: rgba(96, 165, 250, 0.34);
   background-color: rgba(15, 23, 42, 0.78);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 16px 34px -14px rgba(11, 92, 255, 0.30);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 18px 38px -14px rgba(37, 99, 235, 0.24);
 }
 
 .tabular-nums {

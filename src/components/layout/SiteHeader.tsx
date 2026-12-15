@@ -183,7 +183,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
 
   return (
     <header className="glass-prism-header sticky top-0 z-40">
-      <div className="prism-spectrum-bar h-[3px] w-full" aria-hidden="true" />
+      <div className="prism-spectrum-bar h-[2px] w-full opacity-80" aria-hidden="true" />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-sky-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -529,7 +529,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
                 <a
                   href={signUpHref}
                   onClick={() => setMenuOpen(false)}
-                  className="glass-prism-btn rounded-lg px-3 py-2.5 text-center text-sm font-semibold text-white"
+                  className="glass-prism-btn rounded-full px-4 py-2.5 text-center text-sm font-semibold text-white"
                 >
                   {dict.nav.createAccount}
                 </a>

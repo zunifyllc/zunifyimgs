@@ -46,10 +46,10 @@ export function RootShell({ locale, children }: RootShellProps) {
         <div className="prism-site flex min-h-screen flex-col">
           {/* Clean Ambient Zunify Glass Prism Refraction Orbs */}
           <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-            <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-[#12B756]/12 blur-3xl dark:bg-[#12B756]/16" />
-            <div className="absolute right-[-6rem] top-10 h-96 w-96 rounded-full bg-[#0B5CFF]/12 blur-3xl dark:bg-[#0B5CFF]/18" />
-            <div className="absolute right-[18%] top-[46%] h-72 w-72 rounded-full bg-[#EA3323]/8 blur-3xl dark:bg-[#EA3323]/12" />
-            <div className="absolute bottom-[-5rem] left-[22%] h-80 w-80 rounded-full bg-[#F9C20B]/10 blur-3xl dark:bg-[#F9C20B]/10" />
+            <div className="absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-[#12B756]/[0.07] blur-[120px] dark:bg-[#12B756]/[0.11]" />
+            <div className="absolute -right-28 -top-16 h-[32rem] w-[32rem] rounded-full bg-[#3B82F6]/[0.08] blur-[130px] dark:bg-[#3B82F6]/[0.14]" />
+            <div className="absolute right-[14%] top-[45%] h-[24rem] w-[24rem] rounded-full bg-[#F43F5E]/[0.05] blur-[120px] dark:bg-[#F43F5E]/[0.09]" />
+            <div className="absolute -bottom-28 left-[18%] h-[26rem] w-[26rem] rounded-full bg-[#FBBF24]/[0.06] blur-[120px] dark:bg-[#FBBF24]/[0.08]" />
           </div>
           <SiteHeader locale={locale} />
           <OfflineBanner locale={locale} />

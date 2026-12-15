@@ -68,7 +68,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
       />
 
       {/* Above-the-fold Hero + Working Entry Points */}
-      <section className="relative overflow-hidden border-b border-white/75 bg-white/55 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/50">
+      <section className="relative overflow-hidden border-b border-slate-200/50 bg-white/45 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/40">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
           <div className="max-w-3xl space-y-4">
             <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12] dark:text-white">
@@ -91,38 +91,42 @@ export function HomePageView({ locale }: HomePageViewProps) {
             </p>
           </div>
 
-          {/* 5 Working Entry Points Above the Fold (Convert Primary + Unified Photo Editor) */}
-          <div className="mt-8">
+          {/* 5 Working Entry Points Above the Fold — Silky Soft Glass Prism Cards */}
+          <div className="mt-9">
             <h2 className="sr-only">{dict.home.entryPointsHeading}</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {entryCards.map((card) => {
+              {entryCards.map((card, idx) => {
                 const Icon = card.icon;
+                const pastelTints = [
+                  'bg-white/20 text-white',
+                  'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300',
+                  'bg-amber-500/10 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300',
+                  'bg-rose-500/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300',
+                  'bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300',
+                ];
                 return (
                   /* Native <a> ensures full-document navigation into clean workspace */
                   <a
                     key={card.slug}
                     href={localePath(locale, `/tools/${card.slug}`)}
                     data-testid={`home-entry-${card.slug}`}
-                    className={`group flex flex-col justify-between rounded-xl border p-5 transition-colors ${
+                    className={`group flex flex-col justify-between rounded-2xl border p-5 ${
                       card.primary
-                        ? 'border-sky-700 bg-sky-700 text-white hover:bg-sky-800 dark:border-sky-500 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400'
-                        : 'border-slate-200 bg-slate-50 text-slate-950 hover:border-sky-600 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-sky-400'
+                        ? 'border-blue-400/30 bg-gradient-to-br from-[#3b82f6] via-[#2563eb] to-[#4f46e5] text-white shadow-[0_14px_32px_-12px_rgba(37,99,235,0.45)] hover:shadow-[0_20px_40px_-14px_rgba(37,99,235,0.55)]'
+                        : 'border-white/80 bg-white/75 text-slate-900 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60 dark:text-white'
                     }`}
                   >
                     <div>
-                      <Icon
-                        className={`h-5 w-5 ${
-                          card.primary
-                            ? 'text-white dark:text-slate-950'
-                            : 'text-sky-700 dark:text-sky-400'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <h3 className="mt-3 text-lg font-bold">{card.title}</h3>
+                      <span
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${pastelTints[idx] ?? pastelTints[4]}`}
+                      >
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="mt-4 text-lg font-bold tracking-tight">{card.title}</h3>
                       <p
                         className={`mt-1.5 text-sm leading-relaxed ${
                           card.primary
-                            ? 'text-sky-50 dark:text-slate-900'
+                            ? 'text-blue-50/95'
                             : 'text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -132,13 +136,13 @@ export function HomePageView({ locale }: HomePageViewProps) {
                     <span
                       className={`mt-5 inline-flex items-center gap-1.5 text-sm font-semibold ${
                         card.primary
-                          ? 'text-white dark:text-slate-950'
-                          : 'text-sky-700 dark:text-sky-400'
+                          ? 'text-white'
+                          : 'text-blue-600 dark:text-blue-400'
                       }`}
                     >
                       <span>{card.cta}</span>
                       <ArrowRight
-                        className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
                         aria-hidden="true"
                       />
                     </span>
