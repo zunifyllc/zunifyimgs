@@ -424,7 +424,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subheadline:
         'Guest editing runs 100% locally in your browser with zero uploads. Create a free account anytime to store original images privately and reopen editable Photo Editor projects later.',
       privacySummary:
-        'Guest tools never upload your photos. Files are stored in private cloud storage only when you sign in and click Upload or Save Project.',
+        'Guest photos stay on your device. Cloud storage is used only when you sign in and save.',
       acceptedFormatsLabel: 'Accepted formats',
       acceptedFormatsValue: 'JPEG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, and sanitized SVG',
       primaryCta: 'Convert an Image',
@@ -905,7 +905,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subheadline:
         'El modo invitado funciona 100 % en tu navegador sin subir archivos. Crea una cuenta gratuita cuando quieras para guardar imágenes privadas y reabrir proyectos editables.',
       privacySummary:
-        'Las herramientas en modo invitado nunca suben tus fotos. Solo se almacenan en privado cuando inicias sesión y pulsas Subir o Guardar proyecto.',
+        'Tus fotos permanecen en tu dispositivo. Solo se guardan en la nube cuando inicias sesión y las guardas.',
       acceptedFormatsLabel: 'Formatos aceptados',
       acceptedFormatsValue: 'JPEG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP y SVG saneado',
       primaryCta: 'Convertir una imagen',
