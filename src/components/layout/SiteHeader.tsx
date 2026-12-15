@@ -195,13 +195,64 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
           href={homeHref}
           className="flex min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-bold tracking-tight text-slate-950 sm:gap-2.5 sm:text-lg dark:text-white"
         >
-          <span
+          <svg
+            width="30"
+            height="30"
+            viewBox="0 0 64 64"
+            fill="none"
             aria-hidden="true"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-sky-600 text-xs font-extrabold text-white sm:h-7 sm:w-7 dark:bg-sky-500 dark:text-slate-950"
+            className="h-7 w-7 shrink-0 sm:h-8 sm:w-8"
           >
-            Z
+            <defs>
+              <linearGradient id="zih-top" x1="6" y1="6" x2="58" y2="6" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#EA3323" />
+                <stop offset="50%" stopColor="#6E45D8" />
+                <stop offset="100%" stopColor="#166BF2" />
+              </linearGradient>
+              <linearGradient id="zih-right" x1="58" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#166BF2" />
+                <stop offset="50%" stopColor="#9B38C8" />
+                <stop offset="100%" stopColor="#EA3323" />
+              </linearGradient>
+              <linearGradient id="zih-bottom" x1="6" y1="58" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#12B756" />
+                <stop offset="55%" stopColor="#F9C20B" />
+                <stop offset="82%" stopColor="#F7941D" />
+                <stop offset="100%" stopColor="#EA3323" />
+              </linearGradient>
+              <linearGradient id="zih-left" x1="6" y1="6" x2="6" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#EA3323" />
+                <stop offset="40%" stopColor="#F9C20B" />
+                <stop offset="75%" stopColor="#65C435" />
+                <stop offset="100%" stopColor="#12B756" />
+              </linearGradient>
+              <linearGradient id="zih-mtn" x1="8" y1="45" x2="56" y2="45" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#65C435" />
+                <stop offset="28%" stopColor="#F9C20B" />
+                <stop offset="56%" stopColor="#F26C22" />
+                <stop offset="82%" stopColor="#EA3323" />
+                <stop offset="100%" stopColor="#C82A7E" />
+              </linearGradient>
+              <linearGradient id="zih-sun" x1="37" y1="16" x2="49" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#7B43D6" />
+                <stop offset="100%" stopColor="#C83B68" />
+              </linearGradient>
+              <clipPath id="zih-clip">
+                <rect x="6" y="6" width="52" height="52" rx="12" />
+              </clipPath>
+            </defs>
+            <g clipPath="url(#zih-clip)">
+              <circle cx="43" cy="21.5" r="5.6" fill="url(#zih-sun)" />
+              <path d="M7 45 L21.5 30.5 Q24.5 27.5 27.5 30.5 L35.5 39 Q38 41.5 40.5 39 L43.5 36 Q46 33.5 48.5 36 L57 45.5" stroke="url(#zih-mtn)" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </g>
+            <path d="M6 18 C6 11.37 11.37 6 18 6 H46 C52.63 6 58 11.37 58 18" stroke="url(#zih-top)" strokeWidth="4.6" strokeLinecap="round" />
+            <path d="M58 18 V46 C58 52.63 52.63 58 46 58" stroke="url(#zih-right)" strokeWidth="4.6" strokeLinecap="round" />
+            <path d="M46 58 H18 C11.37 58 6 52.63 6 46" stroke="url(#zih-bottom)" strokeWidth="4.6" strokeLinecap="round" />
+            <path d="M6 46 V18" stroke="url(#zih-left)" strokeWidth="4.6" strokeLinecap="round" />
+          </svg>
+          <span className="font-extrabold tracking-tight text-[#2D343C] dark:text-white">
+            <span className="bg-gradient-to-r from-[#12B756] via-[#EA3323] to-[#0B5CFF] bg-clip-text text-transparent">Zunify</span> Img
           </span>
-          <span>ZunifyImage</span>
         </a>
 
         {/* Zone 2: Clean single-line navigation links */}

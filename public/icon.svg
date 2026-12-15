@@ -1,6 +1,50 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0F172A"/>
-  <rect x="76" y="76" width="360" height="360" rx="56" fill="none" stroke="#38BDF8" stroke-width="24"/>
-  <path d="M164 180H348L172 332H348" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="348" cy="180" r="18" fill="#38BDF8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Zunify Img Favicon">
+  <defs>
+    <linearGradient id="zifv-top" x1="6" y1="6" x2="58" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA3323"/>
+      <stop offset="50%" stop-color="#6E45D8"/>
+      <stop offset="100%" stop-color="#166BF2"/>
+    </linearGradient>
+    <linearGradient id="zifv-right" x1="58" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#166BF2"/>
+      <stop offset="50%" stop-color="#9B38C8"/>
+      <stop offset="100%" stop-color="#EA3323"/>
+    </linearGradient>
+    <linearGradient id="zifv-bottom" x1="6" y1="58" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#12B756"/>
+      <stop offset="55%" stop-color="#F9C20B"/>
+      <stop offset="82%" stop-color="#F7941D"/>
+      <stop offset="100%" stop-color="#EA3323"/>
+    </linearGradient>
+    <linearGradient id="zifv-left" x1="6" y1="6" x2="6" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA3323"/>
+      <stop offset="40%" stop-color="#F9C20B"/>
+      <stop offset="75%" stop-color="#65C435"/>
+      <stop offset="100%" stop-color="#12B756"/>
+    </linearGradient>
+    <linearGradient id="zifv-mtn" x1="8" y1="45" x2="56" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#65C435"/>
+      <stop offset="28%" stop-color="#F9C20B"/>
+      <stop offset="56%" stop-color="#F26C22"/>
+      <stop offset="82%" stop-color="#EA3323"/>
+      <stop offset="100%" stop-color="#C82A7E"/>
+    </linearGradient>
+    <linearGradient id="zifv-sun" x1="37" y1="16" x2="49" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7B43D6"/>
+      <stop offset="100%" stop-color="#C83B68"/>
+    </linearGradient>
+    <clipPath id="zifv-clip">
+      <rect x="6" y="6" width="52" height="52" rx="12"/>
+    </clipPath>
+  </defs>
+  <!-- Sun & Mountain Peaks (clipped inside rounded frame) -->
+  <g clip-path="url(#zifv-clip)">
+    <circle cx="43" cy="21.5" r="5.6" fill="url(#zifv-sun)"/>
+    <path d="M7 45 L21.5 30.5 Q24.5 27.5 27.5 30.5 L35.5 39 Q38 41.5 40.5 39 L43.5 36 Q46 33.5 48.5 36 L57 45.5" stroke="url(#zifv-mtn)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <!-- Outer Rounded Square Prism Frame (transparent background) -->
+  <path d="M6 18 C6 11.37 11.37 6 18 6 H46 C52.63 6 58 11.37 58 18" stroke="url(#zifv-top)" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M58 18 V46 C58 52.63 52.63 58 46 58" stroke="url(#zifv-right)" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M46 58 H18 C11.37 58 6 52.63 6 46" stroke="url(#zifv-bottom)" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M6 46 V18" stroke="url(#zifv-left)" stroke-width="4.6" stroke-linecap="round"/>
 </svg>

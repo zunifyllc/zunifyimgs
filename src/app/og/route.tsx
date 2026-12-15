@@ -103,7 +103,7 @@ export function GET(req: NextRequest) {
             <span>•</span>
             <span>58+ Tools</span>
           </div>
-          <div style={{ fontWeight: 700, color: '#38bdf8' }}>zunifyimage.zunify.site</div>
+          <div style={{ fontWeight: 700, color: '#38bdf8' }}>images.zunify.site</div>
         </div>
       </div>
     ),

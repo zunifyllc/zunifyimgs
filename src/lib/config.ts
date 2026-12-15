@@ -86,7 +86,7 @@ function resolveDeploymentEnv(env: Record<string, string | undefined>): Deployme
 }
 
 export function buildSiteConfig(env: Record<string, string | undefined>): SiteConfig {
-  const proposedOrigin = 'https://zunifyimage.zunify.site';
+  const proposedOrigin = 'https://images.zunify.site';
   const rawSiteUrl = parseOptionalString(env.NEXT_PUBLIC_SITE_URL);
   let canonicalOrigin = proposedOrigin;
   if (rawSiteUrl) {
@@ -127,7 +127,7 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
       ? parseStrictBoolean(env.NEXT_PUBLIC_ONCLICKA_ENABLED)
       : parseStrictBoolean(env.NEXT_PUBLIC_ADSTERRA_ENABLED));
 
-  // Optional owner-controlled cross-origin host for isolated /ad-frame embeds (e.g. https://ads.zunifyimage.zunify.site).
+  // Optional owner-controlled cross-origin host for isolated /ad-frame embeds (e.g. https://ads.images.zunify.site).
   // Allows private/workspace pages to maintain cross-origin DOM/cookie isolation while sending a real Referer.
   const rawAdFrameOrigin = parseOptionalString(env.NEXT_PUBLIC_AD_FRAME_ORIGIN);
   let adFrameOrigin: string | null = null;
@@ -164,7 +164,7 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
     descriptor: 'All-in-One Image Tools',
     publisher: 'Zunify LLC',
     supportEmail: 'zunifytechllc@gmail.com',
-    proposedHostname: 'zunifyimage.zunify.site',
+    proposedHostname: 'images.zunify.site',
     canonicalOrigin,
     deploymentEnv,
     isPreviewDeployment,
