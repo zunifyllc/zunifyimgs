@@ -69,7 +69,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
 
       {/* Above-the-fold Hero + Working Entry Points */}
       <section className="relative overflow-hidden border-b border-zinc-200/70 bg-white/60 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/40">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
+        <div className="mx-auto w-full max-w-none px-5 py-8 sm:px-7 lg:px-8 xl:px-10 lg:py-10">
           <div className="max-w-3xl space-y-4">
             <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12] dark:text-white">
               {dict.home.headline}
@@ -94,7 +94,7 @@ export function HomePageView({ locale }: HomePageViewProps) {
           {/* 5 Working Entry Points Above the Fold — Minimal Frosted Glass Bento */}
           <div className="mt-10">
             <h2 className="sr-only">{dict.home.entryPointsHeading}</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-5">
               {entryCards.map((card) => {
                 const Icon = card.icon;
                 return (
