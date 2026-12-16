@@ -3,9 +3,8 @@ import { siteConfig } from '@/lib/config';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath, type Locale } from '@/lib/i18n/types';
 import { CookiePreferencesClient } from '@/components/consent/CookiePreferencesClient';
-import { ConsentBanner } from '@/components/consent/ConsentBanner';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
-import { OnclickaManager } from '@/components/ads/OnclickaManager';
+import { NativeAdSlot } from '@/components/ads/NativeAdSlot';
 
 export function AboutPageView({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
@@ -43,12 +42,12 @@ export function AboutPageView({ locale }: { locale: Locale }) {
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-xl font-bold text-slate-950 dark:text-white">
-          {isEs ? 'Separación de documentos' : 'Clean document isolation'}
+          {isEs ? 'Privacidad de tus archivos en el navegador' : 'Private browser-based image processing'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {isEs
-            ? 'Cada herramienta, el editor de fotos, las páginas de cuenta, Mis imágenes y Mis proyectos se abren como documentos protegidos donde ningún script publicitario puede leer contraseñas, cookies, archivos ni el estado del editor.'
-            : 'Every image tool, the Photo Editor, account pages, My Images, and My Projects open as protected documents where third-party advertising scripts can never read passwords, cookies, image bytes, private URLs, or editor state.'}
+            ? 'Cuando trabajas en modo invitado, tus archivos se procesan localmente dentro de tu dispositivo y nunca se envían a servidores externos. Si creas una cuenta, tus imágenes guardadas permanecen cifradas y accesibles solo para ti.'
+            : 'In guest mode, your images are decoded, edited, and exported locally on your device without uploading files to external servers. When you create an account, saved assets remain encrypted and accessible only to you.'}
         </p>
       </section>
 
@@ -56,10 +55,8 @@ export function AboutPageView({ locale }: { locale: Locale }) {
       <OnclickaSlot placement="leaderboard" slotId="about-leaderboard" fullBleedMobile />
 
       {/* Placement 4: Compact banner before footer */}
+      <NativeAdSlot slotId="about-native" />
       <OnclickaSlot placement="compact" slotId="about-bottom" fullBleedMobile />
-
-      <OnclickaManager />
-      <ConsentBanner locale={locale} />
     </div>
   );
 }
@@ -116,10 +113,8 @@ export function ContactPageView({ locale }: { locale: Locale }) {
       <OnclickaSlot placement="leaderboard" slotId="contact-leaderboard" fullBleedMobile />
 
       {/* Placement 4: Compact banner before footer */}
+      <NativeAdSlot slotId="contact-native" />
       <OnclickaSlot placement="compact" slotId="contact-bottom" fullBleedMobile />
-
-      <OnclickaManager />
-      <ConsentBanner locale={locale} />
     </div>
   );
 }
@@ -173,19 +168,19 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'Guardamos localmente tu tema visual (claro/oscuro) y tu elección de cookies publicitarias. Si inicias sesión, Neon Auth utiliza cookies de sesión HTTP-only para verificar tu identidad en el servidor.'
-            : 'We store your visual theme (light/dark) and advertising consent preference locally. If you sign in, Neon Auth sets HTTP-only session cookies so the server can verify your account securely.'}
+            ? 'Guardamos localmente tu tema visual (claro/oscuro). Si inicias sesión, Neon Auth utiliza cookies de sesión HTTP-only para verificar tu identidad en el servidor.'
+            : 'We store your visual theme (light/dark) locally in your browser. If you sign in, Neon Auth sets HTTP-only session cookies so the server can verify your account securely.'}
         </p>
       </section>
 
       <section className="max-w-3xl space-y-2">
         <h2 className="text-lg font-bold text-slate-950 dark:text-white">
-          {isEs ? '4. Publicidad de Onclicka con consentimiento y aislamiento estricto' : '4. Consent-gated Onclicka advertising & strict workspace isolation'}
+          {isEs ? '4. Publicidad para mantener el servicio gratuito' : '4. Advertising supporting free tools'}
         </h2>
         <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {isEs
-            ? 'ZunifyImage utiliza anuncios gráficos y de vídeo slider de Onclicka únicamente tras tu consentimiento explícito, que puedes cambiar o retirar en cualquier momento desde Preferencias de cookies. En herramientas, el Editor de fotos, inicio de sesión, panel de cuenta, configuración, Mis proyectos y Mis imágenes, ningún script de Onclicka puede ejecutarse en el documento principal: los anuncios gráficos se cargan únicamente dentro de marcos aislados sin acceso al DOM, contraseñas, cookies, archivos ni estado del editor.'
-            : 'ZunifyImage displays Onclicka banner ads and in-stream slider placements only after your explicit consent, which you can update or withdraw anytime in Cookie Preferences. On image tools, the Photo Editor, sign-in, dashboard, settings, My Projects, and My Images, Onclicka publisher scripts are kept completely out of the sensitive document: display units render only inside isolated frames with zero access to passwords, cookies, account data, image bytes, private URLs, or editor state.'}
+            ? 'ZunifyImage muestra anuncios proporcionados por OnClickA y Adsterra para ofrecer todas las herramientas de imagen de forma gratuita. Estas redes publicitarias pueden utilizar cookies o tecnologías similares para mostrar anuncios relevantes.'
+            : 'ZunifyImage displays advertising provided by OnClickA and Adsterra so all image tools remain free to use. These advertising networks may use cookies or similar technologies to serve relevant ads.'}
         </p>
       </section>
 
@@ -204,10 +199,8 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
       </section>
 
       {/* Placement 4: Compact banner before footer */}
+      <NativeAdSlot slotId="privacy-native" />
       <OnclickaSlot placement="compact" slotId="privacy-bottom" fullBleedMobile />
-
-      <OnclickaManager />
-      <ConsentBanner locale={locale} />
     </div>
   );
 }
@@ -249,10 +242,8 @@ export function TermsPageView({ locale }: { locale: Locale }) {
       <OnclickaSlot placement="leaderboard" slotId="terms-leaderboard" fullBleedMobile />
 
       {/* Placement 4: Compact banner before footer */}
+      <NativeAdSlot slotId="terms-native" />
       <OnclickaSlot placement="compact" slotId="terms-bottom" fullBleedMobile />
-
-      <OnclickaManager />
-      <ConsentBanner locale={locale} />
     </div>
   );
 }
@@ -262,7 +253,6 @@ export function CookiesPageView({ locale }: { locale: Locale }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
-      {/* Consent controls ALWAYS first; ad placements remain completely dormant until acceptance */}
       <div className="max-w-3xl space-y-4">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.consent.preferencesTitle}
@@ -273,13 +263,10 @@ export function CookiesPageView({ locale }: { locale: Locale }) {
         <CookiePreferencesClient locale={locale} />
       </div>
 
-      {/* Four consent-gated placements dormant until acceptance */}
       <OnclickaSlot placement="wide-horizontal" slotId="cookies-top" fullBleedMobile />
       <OnclickaSlot placement="in-content" slotId="cookies-mid" fullBleedMobile />
-      <OnclickaSlot placement="leaderboard" slotId="cookies-leaderboard" fullBleedMobile />
+      <NativeAdSlot slotId="cookies-native" />
       <OnclickaSlot placement="compact" slotId="cookies-bottom" fullBleedMobile />
-
-      <OnclickaManager />
     </div>
   );
 }

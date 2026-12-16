@@ -17,6 +17,8 @@ import { localePath, type Locale } from '@/lib/i18n/types';
 import { authClient } from '@/lib/auth/client';
 import { fetchCloudStatus, type CloudStatusResponse } from '@/lib/cloud/client';
 import { CloudUnavailableNotice } from './CloudUnavailableNotice';
+import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
+import { NativeAdSlot } from '@/components/ads/NativeAdSlot';
 
 export type AuthMode = 'sign-in' | 'sign-up' | 'forgot-password' | 'reset-password';
 
@@ -258,6 +260,7 @@ export function AuthPageView({ locale, mode }: AuthPageViewProps) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-6">
+      <OnclickaSlot placement="leaderboard" slotId={`auth-${mode}-top`} fullBleedMobile className="mt-0" />
       <div className="mx-auto max-w-md space-y-2">
         <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-white">
           {title}
@@ -656,6 +659,8 @@ export function AuthPageView({ locale, mode }: AuthPageViewProps) {
           </div>
         )}
       </div>
+      <NativeAdSlot slotId={`auth-${mode}-native`} />
+      <OnclickaSlot placement="compact" slotId={`auth-${mode}-bottom`} fullBleedMobile />
     </div>
   );
 }

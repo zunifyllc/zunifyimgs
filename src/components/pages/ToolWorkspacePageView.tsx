@@ -7,6 +7,7 @@ import { buildToolJsonLdGraph } from '@/lib/seo';
 import { ShareBar } from '@/components/seo/ShareBar';
 import { ImageWorkspace } from '@/components/workspace/ImageWorkspace';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
+import { NativeAdSlot } from '@/components/ads/NativeAdSlot';
 import { ToolAccountActions } from '@/components/tools/ToolAccountActions';
 
 interface ToolWorkspacePageViewProps {
@@ -135,11 +136,14 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
           </div>
 
           {/* Placement 5: Isolated desktop sidebar (160x600) beside instructions */}
-          <aside className="hidden xl:block">
+          <aside className="hidden xl:block space-y-6">
             <OnclickaSlot
               placement="sidebar-narrow"
               slotId={`tool-${tool.slug}-sidebar`}
-              isolated
+            />
+            <OnclickaSlot
+              placement="sidebar-compact"
+              slotId={`tool-${tool.slug}-sidebar-compact`}
             />
           </aside>
         </div>
@@ -174,11 +178,10 @@ export function ToolWorkspacePageView({ tool }: ToolWorkspacePageViewProps) {
         </section>
       )}
 
-      {/* Placement 4: Isolated compact banner before footer */}
+      <NativeAdSlot slotId={`tool-${tool.slug}-native`} />
       <OnclickaSlot
         placement="compact"
         slotId={`tool-${tool.slug}-bottom`}
-        isolated
         fullBleedMobile
       />
     </div>

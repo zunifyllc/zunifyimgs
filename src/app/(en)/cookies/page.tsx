@@ -5,8 +5,8 @@ import { buildPageMetadata } from '@/lib/seo';
 export const metadata: Metadata = buildPageMetadata({
   locale: 'en',
   pathWithoutLocale: '/cookies',
-  title: 'Cookie Preferences — ZunifyImage',
-  description: 'Manage your public-page advertising and cookie consent preferences for ZunifyImage.',
+  title: 'Cookies Policy — ZunifyImage',
+  description: 'Learn how ZunifyImage uses browser storage, session cookies, and advertising.',
   indexable: false,
 });
 

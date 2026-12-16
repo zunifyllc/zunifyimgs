@@ -4,8 +4,7 @@ import { localePath, type Locale } from '@/lib/i18n/types';
 import { getLocalizedGuides, type GuideDefinition } from '@/lib/guides/content';
 import { buildGuideJsonLd, buildGuidesDirectoryJsonLd } from '@/lib/seo';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
-import { OnclickaManager } from '@/components/ads/OnclickaManager';
-import { ConsentBanner } from '@/components/consent/ConsentBanner';
+import { NativeAdSlot } from '@/components/ads/NativeAdSlot';
 
 export function GuidesIndexPageView({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
@@ -90,8 +89,9 @@ export function GuidesIndexPageView({ locale }: { locale: Locale }) {
 
         {/* Placement 5: Narrow desktop sidebar (160x600) */}
         <aside className="hidden xl:block">
-          <div className="sticky top-6">
+          <div className="sticky top-6 space-y-6">
             <OnclickaSlot placement="sidebar-narrow" slotId="guides-index-sidebar" />
+            <OnclickaSlot placement="sidebar-compact" slotId="guides-index-sidebar-compact" />
           </div>
         </aside>
       </div>
@@ -99,11 +99,8 @@ export function GuidesIndexPageView({ locale }: { locale: Locale }) {
       {/* Placement 3: Leaderboard below guides body */}
       <OnclickaSlot placement="leaderboard" slotId="guides-index-leaderboard" fullBleedMobile />
 
-      {/* Placement 4: Compact horizontal banner before footer */}
+      <NativeAdSlot slotId="guides-index-native" />
       <OnclickaSlot placement="compact" slotId="guides-index-bottom" fullBleedMobile />
-
-      <OnclickaManager />
-      <ConsentBanner locale={locale} />
     </div>
   );
 }
@@ -261,6 +258,7 @@ export function GuideDetailPageView({
               </a>
             </div>
             <OnclickaSlot placement="sidebar-narrow" slotId={`guide-${guide.slug}-sidebar`} />
+            <OnclickaSlot placement="sidebar-compact" slotId={`guide-${guide.slug}-sidebar-compact`} />
           </div>
         </aside>
       </div>
@@ -298,8 +296,7 @@ export function GuideDetailPageView({
         </section>
       )}
 
-      <OnclickaManager />
-      <ConsentBanner locale={locale} />
+      <NativeAdSlot slotId={`guide-${guide.slug}-native`} />
     </div>
   );
 }

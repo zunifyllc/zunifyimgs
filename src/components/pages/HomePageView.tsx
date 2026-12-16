@@ -4,9 +4,8 @@ import { localePath, type Locale } from '@/lib/i18n/types';
 import { getLocalizedGuides } from '@/lib/guides/content';
 import { buildHomeJsonLdGraph } from '@/lib/seo';
 import { ToolsDirectoryClient } from '@/components/directory/ToolsDirectoryClient';
-import { ConsentBanner } from '@/components/consent/ConsentBanner';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
-import { OnclickaManager } from '@/components/ads/OnclickaManager';
+import { NativeAdSlot } from '@/components/ads/NativeAdSlot';
 
 interface HomePageViewProps {
   locale: Locale;
@@ -176,13 +175,14 @@ export function HomePageView({ locale }: HomePageViewProps) {
           </a>
         </div>
 
-        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start">
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_180px] xl:items-start">
           <div className="min-w-0">
             <ToolsDirectoryClient locale={locale} compactLimit={12} />
           </div>
           <aside className="hidden xl:block">
-            <div className="sticky top-6">
+            <div className="sticky top-6 space-y-6">
               <OnclickaSlot placement="sidebar-wide" slotId="home-sidebar" />
+              <OnclickaSlot placement="sidebar-compact" slotId="home-sidebar-compact" />
             </div>
           </aside>
         </div>
@@ -279,12 +279,9 @@ export function HomePageView({ locale }: HomePageViewProps) {
           ))}
         </div>
 
-        {/* Placement 4: Compact banner before footer (300x100) */}
+        <NativeAdSlot slotId="home-native" />
         <OnclickaSlot placement="compact" slotId="home-bottom" fullBleedMobile />
       </section>
-
-      <OnclickaManager />
-      <ConsentBanner locale={locale} />
     </>
   );
 }

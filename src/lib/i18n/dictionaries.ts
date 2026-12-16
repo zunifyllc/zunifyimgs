@@ -402,7 +402,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       contact: 'Contact',
       privacy: 'Privacy',
       terms: 'Terms',
-      cookies: 'Cookie Preferences',
+      cookies: 'Cookies',
       skipToContent: 'Skip to main content',
       themeLight: 'Light',
       themeDark: 'Dark',
@@ -459,7 +459,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         {
           step: '01',
           title: 'Open a clean workspace',
-          desc: 'Every tool opens in a dedicated document with no ad or tracking scripts loaded.',
+          desc: 'Every tool opens fast in a dedicated browser workspace with zero file uploads.',
         },
         {
           step: '02',
@@ -484,7 +484,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       privacyGuaranteePoints: [
         'Guest tools and local exports never upload your files or require an account.',
         'When you sign in and click Upload or Save Project, your original images and edits stay in private account storage.',
-        'Dedicated tool, editor, project, and account documents block third-party ad scripts and trackers.',
+        'All image conversions, compressions, and edits happen directly in your browser memory.',
       ],
     },
     directory: {
@@ -493,7 +493,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'Explore 58+ fast, privacy-first image tools: batch converter, KB compressor, social media resizer, cropper, watermark, and EXIF remover in your browser.',
       heading: 'Image Tools Directory',
       subheading:
-        'Choose a tool below. Every link opens a clean, ad-free local workspace for your images.',
+        'Choose a tool below. Every link opens a fast local workspace for your images.',
       searchPlaceholder: 'Search tools (e.g. jpg, make image smaller, reduce file size, heic)...',
       searchLabel: 'Search image tools',
       clearSearch: 'Clear search',
@@ -527,7 +527,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     workspace: {
       localOnlyNotice: 'Guest editing runs locally on your device. Nothing uploads unless you choose Save Project.',
-      cleanDocumentNotice: 'Isolated workspace document · No ad or tracking scripts',
+      cleanDocumentNotice: '100% Local Processing · Files stay on your device',
       testedLimitsLabel: 'Tested local limits: up to 50 MB per file · up to 48 megapixels (8000 × 6000 px)',
       dropTitle: 'Select or drop an image',
       dropHint: 'Or paste an image from your clipboard (Ctrl+V / Cmd+V)',
@@ -763,30 +763,30 @@ export const dictionaries: Record<Locale, Dictionary> = {
       readingTimeUnit: 'min read',
     },
     consent: {
-      bannerTitle: 'Cookie & ad preferences',
+      bannerTitle: 'Cookies & Privacy',
       bannerBody:
-        'Image processing runs locally in your browser with zero file uploads. Optional Onclicka ads only load if you accept, and private workspaces stay strictly isolated from ad scripts.',
+        'Image processing runs locally in your browser with zero file uploads.',
       accept: 'Accept',
       decline: 'Decline',
       manage: 'Preferences',
       currentStatusLabel: 'Current preference',
-      statusAccepted: 'Accepted (optional Onclicka ads permitted)',
-      statusDeclined: 'Declined (zero ad or analytics requests)',
-      statusUnset: 'Not chosen yet (zero ad or analytics requests)',
-      preferencesTitle: 'Cookie & Advertising Preferences',
+      statusAccepted: 'Active',
+      statusDeclined: 'Active',
+      statusUnset: 'Active',
+      preferencesTitle: 'Cookies & Storage Policy',
       preferencesIntro:
-        'Control whether optional Onclicka display and slider ads may load. Your local image processing stays private in your browser, and sensitive account, sign-in, and editor documents keep publisher scripts strictly isolated.',
+        'Learn how ZunifyImage uses browser storage for theme preferences, secure session cookies for optional accounts, and display advertising to keep all image tools free.',
       workspaceIsolationNote:
-        'All guest image processing runs locally inside your browser; on tools, the Photo Editor, sign-in, and account pages, display slots load exclusively inside isolated frames with zero access to passwords, cookies, image bytes, or editor state.',
+        'All guest image processing runs locally inside your browser with zero file uploads. Advertising partners help keep every tool free without requiring registration.',
       withdrawReloadNote:
-        'Declining or withdrawing consent reloads the current page so previously loaded public scripts cannot remain active.',
+        'Your local images are never uploaded unless you explicitly sign in and save a project.',
     },
     legal: {
       aboutTitle: 'About ZunifyImage',
       contactTitle: 'Contact ZunifyImage',
       privacyTitle: 'Privacy Policy',
       termsTitle: 'Terms of Use',
-      cookiesTitle: 'Cookie Preferences',
+      cookiesTitle: 'Cookies Policy',
       supportEmailLabel: 'Support email',
       mailtoCta: 'Email zunifytechllc@gmail.com',
       notFoundTitle: 'Page or tool not found',
@@ -883,7 +883,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       contact: 'Contacto',
       privacy: 'Privacidad',
       terms: 'Términos',
-      cookies: 'Preferencias de cookies',
+      cookies: 'Cookies',
       skipToContent: 'Ir al contenido principal',
       themeLight: 'Claro',
       themeDark: 'Oscuro',
@@ -940,7 +940,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         {
           step: '01',
           title: 'Abre un espacio limpio',
-          desc: 'Cada herramienta se abre en un documento independiente sin anuncios ni rastreadores.',
+          desc: 'Cada herramienta se abre rápido en un espacio de trabajo local sin subir tus archivos.',
         },
         {
           step: '02',
@@ -965,7 +965,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       privacyGuaranteePoints: [
         'Las herramientas en modo invitado y las descargas locales nunca suben tus archivos ni piden cuenta.',
         'Al iniciar sesión y elegir Subir o Guardar proyecto, tus imágenes y ediciones quedan en almacenamiento privado.',
-        'Los documentos de herramientas, editor, proyectos y cuenta bloquean anuncios y rastreadores de terceros.',
+        'Todas las conversiones, compresiones y ediciones se ejecutan directamente en la memoria de tu navegador.',
       ],
     },
     directory: {
@@ -974,7 +974,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'Explora 58+ herramientas privadas en tu navegador: conversor por lotes, compresor en KB, recorte social, marca de agua y eliminador de metadatos EXIF.',
       heading: 'Directorio de herramientas de imagen',
       subheading:
-        'Elige una herramienta. Cada enlace abre un espacio de trabajo local limpio y sin anuncios.',
+        'Elige una herramienta. Cada enlace abre un espacio de trabajo local rápido para tus imágenes.',
       searchPlaceholder: 'Buscar herramientas (ej. jpg, reducir peso, cambiar dimensiones, heic)...',
       searchLabel: 'Buscar herramientas de imagen',
       clearSearch: 'Limpiar búsqueda',
@@ -1008,7 +1008,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     workspace: {
       localOnlyNotice: 'La edición como invitado ocurre localmente en tu dispositivo. Nada se sube salvo que elijas Guardar proyecto.',
-      cleanDocumentNotice: 'Documento de trabajo aislado · Sin anuncios ni rastreadores',
+      cleanDocumentNotice: 'Procesamiento 100 % local · Tus archivos permanecen en tu dispositivo',
       testedLimitsLabel: 'Límites locales probados: hasta 50 MB por archivo · hasta 48 megapíxeles (8000 × 6000 px)',
       dropTitle: 'Selecciona o arrastra una imagen',
       dropHint: 'O pega una imagen desde el portapapeles (Ctrl+V / Cmd+V)',
@@ -1244,30 +1244,30 @@ export const dictionaries: Record<Locale, Dictionary> = {
       readingTimeUnit: 'min de lectura',
     },
     consent: {
-      bannerTitle: 'Preferencias de cookies y anuncios',
+      bannerTitle: 'Cookies y Privacidad',
       bannerBody:
-        'El procesamiento de imágenes se ejecuta en tu navegador sin subir archivos. Los anuncios opcionales de Onclicka solo se cargan si aceptas, y los espacios privados permanecen aislados de los scripts publicitarios.',
+        'El procesamiento de imágenes se ejecuta localmente en tu navegador sin subir archivos.',
       accept: 'Aceptar',
       decline: 'Rechazar',
       manage: 'Preferencias',
       currentStatusLabel: 'Preferencia actual',
-      statusAccepted: 'Aceptado (anuncios opcionales de Onclicka permitidos)',
-      statusDeclined: 'Rechazado (cero solicitudes de anuncios o analítica)',
-      statusUnset: 'Sin elegir (cero solicitudes de anuncios o analítica)',
-      preferencesTitle: 'Preferencias de Cookies y Publicidad',
+      statusAccepted: 'Activo',
+      statusDeclined: 'Activo',
+      statusUnset: 'Activo',
+      preferencesTitle: 'Política de Cookies y Almacenamiento',
       preferencesIntro:
-        'Controla si los anuncios gráficos y slider opcionales de Onclicka pueden cargarse. Tu procesamiento local permanece privado en tu navegador y las páginas de cuenta, inicio de sesión y editor mantienen aislados los scripts publicitarios.',
+        'Consulta cómo ZunifyImage utiliza el almacenamiento local para el tema visual, cookies de sesión seguras para cuentas opcionales y publicidad para mantener gratuitas todas las herramientas.',
       workspaceIsolationNote:
-        'Todo el procesamiento local ocurre en tu navegador; en herramientas, el Editor de fotos, inicio de sesión y páginas de cuenta, los espacios publicitarios se cargan exclusivamente en marcos aislados sin acceso a contraseñas, cookies, archivos ni estado del editor.',
+        'Todo el procesamiento de imágenes en modo invitado ocurre localmente en tu navegador sin subir archivos. La publicidad nos permite mantener todas las herramientas gratuitas.',
       withdrawReloadNote:
-        'Rechazar o retirar el consentimiento recarga la página actual para asegurar que ningún script previo permanezca activo.',
+        'Tus imágenes nunca se suben salvo que inicies sesión y elijas guardar un proyecto.',
     },
     legal: {
       aboutTitle: 'Acerca de ZunifyImage',
       contactTitle: 'Contacto de ZunifyImage',
       privacyTitle: 'Política de Privacidad',
       termsTitle: 'Términos de Uso',
-      cookiesTitle: 'Preferencias de Cookies',
+      cookiesTitle: 'Política de Cookies',
       supportEmailLabel: 'Correo de soporte',
       mailtoCta: 'Escribir a zunifytechllc@gmail.com',
       notFoundTitle: 'Página o herramienta no encontrada',

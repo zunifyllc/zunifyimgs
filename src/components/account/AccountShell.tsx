@@ -21,6 +21,7 @@ import { authClient } from '@/lib/auth/client';
 import { CloudUnavailableNotice } from './CloudUnavailableNotice';
 import { UserAvatar } from './UserAvatar';
 import { OnclickaSlot } from '@/components/ads/OnclickaSlot';
+import { NativeAdSlot } from '@/components/ads/NativeAdSlot';
 
 export type AccountSectionId =
   | 'dashboard'
@@ -267,11 +268,14 @@ export function AccountShell({
             </div>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-6 space-y-6">
+            <OnclickaSlot
+              placement="sidebar-compact"
+              slotId={`account-${activeSection}-sidebar-compact`}
+            />
             <OnclickaSlot
               placement="sidebar-narrow"
               slotId={`account-${activeSection}-sidebar`}
-              isolated
             />
           </div>
         </aside>
@@ -292,10 +296,10 @@ export function AccountShell({
 
           {children}
 
+          <NativeAdSlot slotId={`account-${activeSection}-native`} />
           <OnclickaSlot
             placement="compact"
             slotId={`account-${activeSection}-bottom`}
-            isolated
             fullBleedMobile
           />
         </div>

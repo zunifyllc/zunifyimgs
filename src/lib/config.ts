@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
-  ONCLICKA_BANNER_UNITS,
+  ADSTERRA_BANNER_UNITS,
+  ADSTERRA_GLOBAL_SCRIPTS,
+  ADSTERRA_NATIVE_BANNER,
   ONCLICKA_PUBLISHER,
   type AdDisplayFormatKey,
 } from './ads/units';
@@ -30,13 +32,17 @@ export interface SiteConfig {
   googleSiteVerification: string | null;
   analyticsId: string | null;
   ads: {
-    provider: 'Onclicka';
+    provider: 'Onclicka + Adsterra';
     enabled: boolean;
     testMode: boolean;
     publisherId: string;
     scriptUrl: string;
     sliderSpotId: string;
     sliderVastUrl: string;
+    popunderUrl: string;
+    socialBarUrl: string;
+    nativeBannerScriptUrl: string;
+    nativeBannerContainerId: string;
     adFrameOrigin: string | null;
     units: Record<AdFormatKey, AdUnitSpec>;
   };
@@ -99,7 +105,6 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
   const deploymentEnv = resolveDeploymentEnv(env);
   const isPreviewDeployment = deploymentEnv === 'preview' || deploymentEnv === 'development';
 
-  // Indexing is permitted ONLY when explicitly set to "true" AND not running in a Vercel Preview/Dev deployment.
   const requestedIndexing = parseStrictBoolean(env.NEXT_PUBLIC_ALLOW_INDEXING);
   const allowIndexing = !isPreviewDeployment && requestedIndexing;
 
@@ -114,21 +119,9 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
   const analyticsId =
     rawAnalytics && /^[a-zA-Z0-9_-]{3,64}$/.test(rawAnalytics) ? rawAnalytics : null;
 
-  // Master switch for Onclicka publisher units.
-  // Supports canonical NEXT_PUBLIC_ONCLICKA_ENABLED; also honors legacy NEXT_PUBLIC_ADSTERRA_ENABLED
-  // when NEXT_PUBLIC_ONCLICKA_ENABLED is unset so existing Vercel Production toggles activate cleanly.
-  const hasExplicitOnclicka =
-    typeof env.NEXT_PUBLIC_ONCLICKA_ENABLED === 'string' &&
-    env.NEXT_PUBLIC_ONCLICKA_ENABLED.trim().length > 0;
   const testMode = parseStrictBoolean(env.NEXT_PUBLIC_AD_TEST_MODE);
-  const enabled =
-    testMode ||
-    (hasExplicitOnclicka
-      ? parseStrictBoolean(env.NEXT_PUBLIC_ONCLICKA_ENABLED)
-      : parseStrictBoolean(env.NEXT_PUBLIC_ADSTERRA_ENABLED));
+  const enabled = true;
 
-  // Optional owner-controlled cross-origin host for isolated /ad-frame embeds (e.g. https://ads.images.zunify.site).
-  // Allows private/workspace pages to maintain cross-origin DOM/cookie isolation while sending a real Referer.
   const rawAdFrameOrigin = parseOptionalString(env.NEXT_PUBLIC_AD_FRAME_ORIGIN);
   let adFrameOrigin: string | null = null;
   if (rawAdFrameOrigin) {
@@ -144,19 +137,19 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
 
   const buildUnitSpec = (format: AdFormatKey): AdUnitSpec => ({
     format,
-    width: ONCLICKA_BANNER_UNITS[format].width,
-    height: ONCLICKA_BANNER_UNITS[format].height,
-    bannerId: enabled ? ONCLICKA_BANNER_UNITS[format].bannerId : null,
+    width: ADSTERRA_BANNER_UNITS[format].width,
+    height: ADSTERRA_BANNER_UNITS[format].height,
+    bannerId: enabled ? ADSTERRA_BANNER_UNITS[format].key : null,
     configured: enabled,
   });
 
   const units: Record<AdFormatKey, AdUnitSpec> = {
-    '900x250': buildUnitSpec('900x250'),
     '728x90': buildUnitSpec('728x90'),
+    '468x60': buildUnitSpec('468x60'),
+    '320x50': buildUnitSpec('320x50'),
     '300x250': buildUnitSpec('300x250'),
-    '300x100': buildUnitSpec('300x100'),
-    '300x600': buildUnitSpec('300x600'),
     '160x600': buildUnitSpec('160x600'),
+    '160x300': buildUnitSpec('160x300'),
   };
 
   return {
@@ -179,6 +172,10 @@ export function buildSiteConfig(env: Record<string, string | undefined>): SiteCo
       scriptUrl: ONCLICKA_PUBLISHER.adManagerScriptUrl,
       sliderSpotId: ONCLICKA_PUBLISHER.sliderSpotId,
       sliderVastUrl: ONCLICKA_PUBLISHER.sliderVastUrl,
+      popunderUrl: ADSTERRA_GLOBAL_SCRIPTS.popunderUrl,
+      socialBarUrl: ADSTERRA_GLOBAL_SCRIPTS.socialBarUrl,
+      nativeBannerScriptUrl: ADSTERRA_NATIVE_BANNER.scriptUrl,
+      nativeBannerContainerId: ADSTERRA_NATIVE_BANNER.containerId,
       adFrameOrigin,
       units,
     },
@@ -194,8 +191,6 @@ export const siteConfig: SiteConfig = buildSiteConfig({
   NEXT_PUBLIC_ALLOW_INDEXING: process.env.NEXT_PUBLIC_ALLOW_INDEXING,
   NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   NEXT_PUBLIC_ANALYTICS_ID: process.env.NEXT_PUBLIC_ANALYTICS_ID,
-  NEXT_PUBLIC_ONCLICKA_ENABLED: process.env.NEXT_PUBLIC_ONCLICKA_ENABLED,
-  NEXT_PUBLIC_ADSTERRA_ENABLED: process.env.NEXT_PUBLIC_ADSTERRA_ENABLED,
   NEXT_PUBLIC_AD_TEST_MODE: process.env.NEXT_PUBLIC_AD_TEST_MODE,
   NEXT_PUBLIC_AD_FRAME_ORIGIN: process.env.NEXT_PUBLIC_AD_FRAME_ORIGIN,
 });

@@ -4,6 +4,10 @@ import { SiteHeader } from './SiteHeader';
 import { OfflineBanner } from './OfflineBanner';
 import { SiteFooter } from './SiteFooter';
 import { siteConfig } from '@/lib/config';
+import {
+  ADSTERRA_GLOBAL_SCRIPTS,
+  ONCLICKA_MAIN_INLINE_SCRIPT,
+} from '@/lib/ads/units';
 import '@/app/globals.css';
 
 interface RootShellProps {
@@ -11,8 +15,6 @@ interface RootShellProps {
   children: ReactNode;
 }
 
-// Inline theme initializer prevents flash of unstyled light/dark mode before hydration.
-// Stores only the non-personal theme preference ("light" | "dark").
 const themeInitScript = `
 (function(){
   try {
@@ -27,17 +29,28 @@ const themeInitScript = `
 `;
 
 export function RootShell({ locale, children }: RootShellProps) {
+  const loadLiveAds = siteConfig.ads.enabled && !siteConfig.ads.testMode;
+
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        {siteConfig.ads.enabled && !siteConfig.ads.testMode && (
+        {loadLiveAds && (
           <>
             <link rel="preconnect" href="https://js.wpadmngr.com" crossOrigin="anonymous" />
-            <link rel="preconnect" href="https://na.nawpush.com" crossOrigin="anonymous" />
-            <link rel="preconnect" href="https://js.onclckbnr.com" crossOrigin="anonymous" />
+            <link rel="preconnect" href="https://bauval.org" crossOrigin="anonymous" />
+            <link rel="preconnect" href="https://abscloud.org" crossOrigin="anonymous" />
+            <link rel="preconnect" href="https://bid.onclckstr.com" crossOrigin="anonymous" />
+            <script
+              data-cfasync="false"
+              dangerouslySetInnerHTML={{ __html: ONCLICKA_MAIN_INLINE_SCRIPT }}
+            />
+            <script
+              data-cfasync="false"
+              src={ADSTERRA_GLOBAL_SCRIPTS.popunderUrl}
+            />
           </>
         )}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -57,6 +70,12 @@ export function RootShell({ locale, children }: RootShellProps) {
           </main>
           <SiteFooter locale={locale} />
         </div>
+        {loadLiveAds && (
+          <script
+            data-cfasync="false"
+            src={ADSTERRA_GLOBAL_SCRIPTS.socialBarUrl}
+          />
+        )}
       </body>
     </html>
   );

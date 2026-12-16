@@ -10,28 +10,6 @@ const commonSecurityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 ];
 
-// Strict CSP for all clean image workspace documents:
-// Blocks external ad/tracking scripts and third-party frames while allowing local WASM/workers/blobs.
-// React 19 dev mode requires 'unsafe-eval' for callstack reconstruction; production never includes it.
-const isDevRuntime = process.env.NODE_ENV !== 'production';
-const workspaceCsp = [
-  "default-src 'self'",
-  isDevRuntime
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'"
-    : "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' blob: data:",
-  "worker-src 'self' blob:",
-  buildConfig.ads.adFrameOrigin
-    ? `frame-src 'self' ${buildConfig.ads.adFrameOrigin}`
-    : "frame-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join('; ');
-
 const noIndexHeader = { key: 'X-Robots-Tag', value: 'noindex, nofollow' };
 
 const appUrlHost = (() => {
@@ -46,11 +24,6 @@ const privateNoStoreHeaders = [
   ...commonSecurityHeaders,
   noIndexHeader,
   { key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' },
-];
-
-const privateAppPageHeaders = [
-  ...privateNoStoreHeaders,
-  { key: 'Content-Security-Policy', value: workspaceCsp },
 ];
 
 const nextConfig: NextConfig = {
@@ -108,10 +81,7 @@ const nextConfig: NextConfig = {
         source: '/ad-frame',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          ...(buildConfig.ads.adFrameOrigin &&
-          buildConfig.ads.adFrameOrigin !== buildConfig.canonicalOrigin
-            ? []
-            : [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }]),
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
           { key: 'Referrer-Policy', value: 'origin' },
           noIndexHeader,
         ],
@@ -122,7 +92,7 @@ const nextConfig: NextConfig = {
       },
       ...privatePageRoutes.map((source) => ({
         source,
-        headers: privateAppPageHeaders,
+        headers: privateNoStoreHeaders,
       })),
       {
         source: '/cookies',
@@ -131,20 +101,6 @@ const nextConfig: NextConfig = {
       {
         source: '/es/cookies',
         headers: [...commonSecurityHeaders, noIndexHeader],
-      },
-      {
-        source: '/tools/:slug',
-        headers: [
-          ...globalHeaders,
-          { key: 'Content-Security-Policy', value: workspaceCsp },
-        ],
-      },
-      {
-        source: '/es/tools/:slug',
-        headers: [
-          ...globalHeaders,
-          { key: 'Content-Security-Policy', value: workspaceCsp },
-        ],
       },
       {
         source: '/wasm/:path*',
