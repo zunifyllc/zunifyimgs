@@ -889,3 +889,33 @@ html.dark .prism-site main > section:first-of-type .mt-10 a p {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ZunifyImage direct DOM ad slot styles */
+.zi-ad-slot {
+  display: block;
+  text-align: center;
+}
+.zi-ad-label {
+  display: block;
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(148 163 184);
+}
+.zi-ad-creative {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+  max-width: 100%;
+  overflow: hidden;
+}
+.zi-ad-creative iframe {
+  display: block !important;
+  margin-inline: auto !important;
+  border: 0 !important;
+  max-width: 100%;
+}
