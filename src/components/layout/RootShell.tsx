@@ -37,6 +37,7 @@ export function RootShell({ locale, children }: RootShellProps) {
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="alternate" type="application/rss+xml" title="ZunifyImage RSS Feed" href="/rss.xml" />
         {loadLiveAds && (
           <>
             <link rel="preconnect" href="https://js.wpadmngr.com" crossOrigin="anonymous" />

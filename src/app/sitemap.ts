@@ -4,7 +4,9 @@ import { localePath, SUPPORTED_LOCALES } from '@/lib/i18n/types';
 import { TOOL_REGISTRY } from '@/lib/tools/registry';
 import { GUIDES } from '@/lib/guides/content';
 
-const RELEASE_LAST_MOD = new Date('2026-12-12T18:00:00.000Z');
+export const revalidate = 3600;
+
+const RELEASE_LAST_MOD = new Date('2026-12-22T00:00:00.000Z');
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];
