@@ -6,7 +6,7 @@ import { GUIDES } from '@/lib/guides/content';
 
 export const revalidate = 3600;
 
-const RELEASE_LAST_MOD = new Date('2026-12-22T00:00:00.000Z');
+const RELEASE_LAST_MOD = new Date('2026-12-29T00:00:00.000Z');
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [];
