@@ -24,6 +24,15 @@ export async function generateMetadata({
     title: `${guide.title.es} — ZunifyImage`,
     description: guide.metaDescription.es,
     type: 'article',
+    ogBadge: 'Guía de Imágenes',
+    keywords: [
+      guide.title.es,
+      guide.matchingToolSlug.replace(/-/g, ' '),
+      guide.matchingToolLabel.es,
+      'guía optimización de imágenes',
+      'herramientas de imagen gratis',
+      'ZunifyImage',
+    ],
   });
 }
 
