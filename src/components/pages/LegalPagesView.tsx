@@ -1,5 +1,6 @@
 import { Mail } from 'lucide-react';
 import { siteConfig } from '@/lib/config';
+import { buildStaticPageJsonLd } from '@/lib/seo';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 import { localePath, type Locale } from '@/lib/i18n/types';
 import { CookiePreferencesClient } from '@/components/consent/CookiePreferencesClient';
@@ -12,6 +13,20 @@ export function AboutPageView({ locale }: { locale: Locale }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildStaticPageJsonLd({
+              locale,
+              pathWithoutLocale: '/about',
+              pageType: 'AboutPage',
+              name: dict.legal.aboutTitle,
+              description: isEs ? 'Acerca de ZunifyImage: más de 64 herramientas privadas de conversión, compresión y edición de imágenes en tu navegador.' : 'About ZunifyImage: 64+ private browser-based image converters, compressors, resizers, and editors by Zunify LLC.',
+            })
+          ),
+        }}
+      />
       <div className="max-w-3xl space-y-4">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.aboutTitle}
@@ -67,6 +82,20 @@ export function ContactPageView({ locale }: { locale: Locale }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildStaticPageJsonLd({
+              locale,
+              pathWithoutLocale: '/contact',
+              pageType: 'ContactPage',
+              name: dict.legal.contactTitle,
+              description: isEs ? 'Contacta con el soporte de Zunify LLC para consultas o reportes sobre ZunifyImage.' : 'Contact Zunify LLC support for ZunifyImage browser image tools, bug reports, and platform questions.',
+            })
+          ),
+        }}
+      />
       <div className="max-w-3xl space-y-4">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.contactTitle}
@@ -125,6 +154,20 @@ export function PrivacyPageView({ locale }: { locale: Locale }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildStaticPageJsonLd({
+              locale,
+              pathWithoutLocale: '/privacy',
+              pageType: 'WebPage',
+              name: dict.legal.privacyTitle,
+              description: isEs ? 'Política de privacidad de ZunifyImage: procesamiento local sin subir archivos.' : 'ZunifyImage Privacy Policy: zero-upload local image processing and optional encrypted storage.',
+            })
+          ),
+        }}
+      />
       <div className="max-w-3xl space-y-3">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.privacyTitle}
@@ -211,6 +254,20 @@ export function TermsPageView({ locale }: { locale: Locale }) {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            buildStaticPageJsonLd({
+              locale,
+              pathWithoutLocale: '/terms',
+              pageType: 'WebPage',
+              name: dict.legal.termsTitle,
+              description: isEs ? 'Términos de uso de ZunifyImage para herramientas gratuitas de imagen en navegador.' : 'ZunifyImage Terms of Use for free online browser image tools published by Zunify LLC.',
+            })
+          ),
+        }}
+      />
       <div className="max-w-3xl space-y-3">
         <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white">
           {dict.legal.termsTitle}
