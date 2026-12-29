@@ -31,8 +31,16 @@ const DEFAULT_KEYWORDS_EN = [
   'jpg to png',
   'heic to jpg',
   'webp converter',
+  'avif to jpg',
   'avif converter',
+  'compress image to 50kb',
   'compress image under 100kb',
+  'compress image for whatsapp',
+  'passport photo resizer online',
+  'discord pfp resizer',
+  'shopify product image optimizer',
+  'instagram carousel crop',
+  'batch image compressor',
   'remove exif metadata',
   'ZunifyImage',
 ];
@@ -45,7 +53,12 @@ const DEFAULT_KEYWORDS_ES = [
   'jpg a png',
   'heic a jpg',
   'convertidor webp',
+  'avif a jpg',
+  'comprimir imagen a 50kb',
   'comprimir imagen a 100kb',
+  'comprimir imagen para whatsapp',
+  'redimensionar foto pasaporte',
+  'optimizar fotos shopify',
   'eliminar metadatos exif',
   'ZunifyImage',
 ];
@@ -188,7 +201,7 @@ export function buildHomeJsonLdGraph(locale: Locale) {
         },
         {
           q: '¿ZunifyImage es gratis y sin marcas de agua?',
-          a: 'Sí. Más de 58 herramientas de imagen son completamente gratuitas, sin límites diarios artificiales y sin marcas de agua.',
+          a: 'Sí. Más de 64 herramientas de imagen son completamente gratuitas, sin límites diarios artificiales y sin marcas de agua.',
         },
         {
           q: '¿Qué formatos de imagen admite ZunifyImage?',
@@ -202,7 +215,7 @@ export function buildHomeJsonLdGraph(locale: Locale) {
         },
         {
           q: 'Is ZunifyImage free to use without watermarks?',
-          a: 'Yes. All 58+ browser-based image tools are completely free with no watermarks and no required signup.',
+          a: 'Yes. All 64+ browser-based image tools are completely free with no watermarks and no required signup.',
         },
         {
           q: 'Which image formats does ZunifyImage support?',
@@ -524,6 +537,42 @@ export function buildGuidesDirectoryJsonLd(
           url: buildAbsoluteUrl(localePath(locale, `/guides/${g.slug}`)),
         })),
       },
+    ],
+  };
+}
+
+export function buildStaticPageJsonLd(params: {
+  locale: Locale;
+  pathWithoutLocale: '/about' | '/contact' | '/privacy' | '/terms';
+  pageType: 'AboutPage' | 'ContactPage' | 'WebPage';
+  name: string;
+  description: string;
+}) {
+  const isEs = params.locale === 'es';
+  const homeUrl = buildAbsoluteUrl(localePath(params.locale, '/'));
+  const pageUrl = buildAbsoluteUrl(localePath(params.locale, params.pathWithoutLocale));
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': params.pageType,
+        name: params.name,
+        description: params.description,
+        url: pageUrl,
+        inLanguage: params.locale,
+        isPartOf: { '@id': `${siteConfig.canonicalOrigin}/#website` },
+        publisher: {
+          '@type': 'Organization',
+          name: siteConfig.publisher,
+          email: siteConfig.supportEmail,
+          logo: buildAbsoluteUrl('/og-image.png'),
+        },
+      },
+      buildBreadcrumbJsonLd([
+        { name: isEs ? 'Inicio' : 'Home', url: homeUrl },
+        { name: params.name, url: pageUrl },
+      ]),
     ],
   };
 }
