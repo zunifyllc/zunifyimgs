@@ -24,6 +24,16 @@ export async function generateMetadata({
     title: `${guide.title.en} — ZunifyImage`,
     description: guide.metaDescription.en,
     type: 'article',
+    ogBadge: 'Image Optimization Guide',
+    keywords: [
+      guide.title.en,
+      guide.matchingToolSlug.replace(/-/g, ' '),
+      guide.matchingToolLabel.en,
+      `${guide.matchingToolSlug.replace(/-/g, ' ')} guide`,
+      'online image optimization guide',
+      'free browser image tools',
+      'ZunifyImage',
+    ],
   });
 }
 
